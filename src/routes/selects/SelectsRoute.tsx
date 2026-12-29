@@ -35,10 +35,8 @@ export function SelectsRoute() {
         ]}
       />
       <div className="mb-12 border-b border-ink-line pb-4">
-        <span className="metadata text-bone-dim block mb-2">
-          SEQ 05 — SELECTS — 24 FPS
-        </span>
-        <h1 className="font-display text-4xl text-bone">Selects</h1>
+        <span className="metadata text-bone-dim block mb-2">SELECTS — 24 FPS</span>
+        <h1 className="gilt text-5xl md:text-7xl">Selects</h1>
       </div>
 
       <div className="flex gap-8 mb-16 metadata text-sm overflow-x-auto no-scrollbar">
@@ -46,7 +44,8 @@ export function SelectsRoute() {
           <button
             key={filter}
             onClick={() => setSearchParams({ filter })}
-            className={`whitespace-nowrap uppercase transition-colors ${activeFilter === filter ? 'text-safelight' : 'text-bone-dim hover:text-bone'}`}
+            className={`whitespace-nowrap uppercase transition-colors ${activeFilter === filter ? 'text-safelight' : 'text-bone-dim hover:text-bone'} py-2`}
+            aria-pressed={activeFilter === filter}
           >
             {activeFilter === filter && <span className="text-safelight mr-2">V1</span>}
             {filter}
@@ -78,9 +77,11 @@ export function SelectsRoute() {
                 />
               </div>
               <div className="flex flex-col gap-1 metadata text-sm">
-                <span className="text-bone">{work.client}</span>
+                <span className="font-display text-xl text-bone transition-colors group-hover:text-halation md:text-2xl">
+                  {work.title}
+                </span>
                 <span className="text-bone-dim">
-                  {work.venue} — {work.year} — {toMinutesSeconds(work.runtimeSeconds)}
+                  {work.category} / {work.year} / {toMinutesSeconds(work.runtimeSeconds)}
                 </span>
               </div>
             </MotionLink>

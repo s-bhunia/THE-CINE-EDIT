@@ -1,33 +1,26 @@
 @import 'tailwindcss';
 @import './fonts.css';
 
+/* A phone on its side, and the smallest phones upright. */
+@custom-variant short (@media (max-height: 560px));
+@custom-variant tight (@media (max-width: 767px) and (max-height: 700px));
+
 @theme {
-  /*
-   * The ground is a dark brown rather than a near-black. Warmth was nudged up
-   * across all three ink steps together so the borders and raised panels keep
-   * the same relationship to the background they always had — bone-dim still
-   * clears 5.7:1 on ink. Keep index.html's inline background-color in step.
-   */
-  --color-ink: #140e0a;
-  --color-ink-raise: #211812;
-  --color-ink-line: #3a2b20;
-  --color-bone: #e9e2d6;
-  --color-bone-dim: #948c81;
-  --color-safelight: #d4703a;
-  --color-halation: #f2a65a;
+  /* Keep index.html's inline background-color and theme-color in step with ink. */
+  --color-ink: #120a0b;
+  --color-ink-raise: #1f1214;
+  --color-ink-line: #45302a;
+  --color-bone: #f3e9d8;
+  --color-bone-dim: #ab9c8a;
+  /* Antique gold. The name is historical: this is the site's one accent. */
+  --color-safelight: #d9b166;
+  --color-halation: #f4dfae;
   --color-grade-teal: #24484c;
-  /*
-   * The curtains. Cool, where everything else on the page is warm — a panel
-   * sliding over footage has to read as a different plane, and separating by
-   * hue does that at any brightness, where a step in value alone did not. It
-   * is also the grade the work itself speaks in: warm frame, cool shadow.
-   * Swap for #262019 if a single warm family is wanted instead.
-   */
-  --color-curtain: #1d1410;
-  /* The exact red baked into /assets/brand/mark.png — kept distinct from
-     --color-safelight (the UI accent) so the boot loader's cut-flash matches
-     the logo it's staged around, not the rest of the interface. */
-  --color-cine-red: #ff0000;
+  --color-maroon: #5c1424;
+  /* The stage curtain under full light; the shader takes it from here. */
+  --color-velvet: #7d0f26;
+  --color-curtain: #2a0a13;
+  --color-alert: #f2937a;
 
   --font-display: 'Fraunces Variable', serif;
   --font-interface: 'Instrument Sans Variable', sans-serif;
@@ -167,12 +160,20 @@
      */
     --wordmark-size: clamp(1.15rem, 4.6vw, 3.75rem);
     --wordmark-track: 0.06em;
+    white-space: nowrap;
     gap: 0.35em;
     font-size: var(--wordmark-size);
     letter-spacing: var(--wordmark-track);
     transition:
       font-size 420ms cubic-bezier(0.16, 1, 0.3, 1),
       letter-spacing 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Tablets show the full nav in the same row, which leaves far less room. */
+  @media (min-width: 768px) and (max-width: 1099px) {
+    .wordmark {
+      --wordmark-size: 2.9vw;
+    }
   }
 
   /* Docked: the size the header has always used. */
@@ -233,6 +234,20 @@
     transform: none;
   }
 
+  /* A clip-path repaints every frame; opacity and transform do not. */
+  @media (max-width: 767px) {
+    .gate {
+      clip-path: none;
+      transform: translate3d(0, 28px, 0);
+      transition-property: opacity, transform;
+      transition-duration: 700ms, 1000ms;
+    }
+
+    .gate[data-in='true'] {
+      clip-path: none;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .rise,
     .gate {
@@ -245,45 +260,116 @@
 }
 
 /*
- * Boot splash (AppLoader). The mark wipes open like light finding the gate,
- * a tally-light glow keeps it alive while assets are still loading, and the
- * exit is a red playhead sweeping full-bleed — the same "cut" the site uses
- * for every route change afterward (see CutTransition), so the loader reads
- * as the first cut rather than a separate idiom.
+ * The boot splash, first drawn from static markup in index.html. The curtain
+ * behind it is StageCurtain.
  */
 @layer components {
-  /*
-   * A self-playing keyframe animation rather than a transition triggered by a
-   * JS-flipped attribute: it starts the instant the element paints, with no
-   * requestAnimationFrame round-trip to get stuck on if the tab isn't the
-   * foreground one (rAF is throttled hard on background tabs; setTimeout,
-   * which the rest of this component's sequencing uses, is not).
-   */
-  @keyframes app-loader-mark-wipe {
+  .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: grid;
+    place-items: center;
+    transition: opacity 220ms ease-out;
+  }
+
+  .loader-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    transition: opacity 400ms ease-out;
+  }
+
+  .loader-opening .loader-body {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loader-opening {
+      opacity: 0;
+    }
+  }
+
+  .loader-seal {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 9.5rem;
+    height: 9.5rem;
+  }
+
+  /* Darkens the velvet behind the mark so it never fights the folds. */
+  .loader-seal::before {
+    content: '';
+    position: absolute;
+    inset: -95%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(18 10 11 / 0.85), transparent);
+  }
+
+  .loader-ring {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+
+  .loader-ring-track,
+  .loader-ring-fill {
+    fill: none;
+    stroke-width: 1.5;
+  }
+
+  .loader-ring-track {
+    stroke: rgb(217 177 102 / 0.22);
+  }
+
+  .loader-ring-fill {
+    stroke: var(--color-halation);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .loader-ring-wait {
+    animation: loader-ring-turn 1500ms linear infinite;
+  }
+
+  @keyframes loader-ring-turn {
     from {
-      clip-path: inset(0 100% 0 0);
+      transform: rotate(-90deg);
     }
     to {
-      clip-path: inset(0 0 0 0);
+      transform: rotate(270deg);
     }
   }
 
-  .app-loader-mark {
-    animation: app-loader-mark-wipe 640ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  .loader-mark {
+    position: relative;
+    height: 4.25rem;
+    width: auto;
   }
 
-  @keyframes app-loader-glow {
-    0%,
-    100% {
-      opacity: 0.35;
-    }
-    50% {
-      opacity: 0.75;
-    }
+  .loader-name {
+    font-size: 0.95rem;
+    letter-spacing: 0.4em;
+    text-indent: 0.4em;
+    white-space: nowrap;
+    color: var(--color-bone);
   }
 
-  .app-loader-glow {
-    animation: app-loader-glow 1500ms ease-in-out infinite;
+  .loader-retry {
+    position: absolute;
+    top: calc(100% + 1.75rem);
+    white-space: nowrap;
+    font-size: 0.8rem;
+    color: var(--color-halation);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .loader-retry[hidden] {
+    display: none;
   }
 
   @keyframes portrait-fade-in {
@@ -295,39 +381,141 @@
   .portrait-fade-in {
     animation: portrait-fade-in 900ms ease-out;
   }
+}
 
-  /* Driven by real asset progress (AppLoader writes scaleX). */
-  .app-loader-rule-fill {
+/* Gold leaf: the lit type, the hairline frame, and the buffering ring. */
+@layer components {
+  .scroll-line {
     transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  /*
-   * Seeded on the mark's own red bar (see AppLoader's RED_BAR fractions), not
-   * a second line: invisible and pixel-matched to it at rest, then it grows
-   * tall in place before spreading wide, so the cut reads as that bar
-   * stretching rather than a new element appearing.
-   */
-  .app-loader-seed {
-    opacity: 0;
-    transform: scaleX(1) scaleY(1);
-    transform-origin: center;
-    transition: opacity 80ms linear;
+  @supports (animation-timeline: scroll()) {
+    .scroll-line {
+      animation: scroll-line linear both;
+      animation-timeline: scroll(root);
+    }
   }
 
-  .app-loader-seed[data-stage='grow'] {
-    opacity: 1;
-    transform: scaleX(1) scaleY(var(--grow-scale, 60));
-    transition:
-      opacity 80ms linear,
-      transform 240ms cubic-bezier(0.7, 0, 0.84, 0);
+  @keyframes scroll-line {
+    to {
+      transform: scaleX(1);
+    }
   }
 
-  .app-loader-seed[data-stage='spread'] {
-    opacity: 1;
-    transform: scaleX(var(--spread-scale, 80)) scaleY(var(--grow-scale, 60));
-    transition: transform 200ms cubic-bezier(0.7, 0, 0.84, 0);
+  .gilt {
+    color: var(--color-halation);
+    background: linear-gradient(
+      100deg,
+      var(--color-safelight) 0%,
+      var(--color-halation) 32%,
+      var(--color-safelight) 58%,
+      var(--color-halation) 100%
+    );
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    padding-bottom: 0.12em;
+  }
+
+  .book-backdrop {
+    opacity: 0.5;
+    mask-image: linear-gradient(100deg, transparent 22%, #000 85%);
+  }
+
+  @media (max-width: 767px) {
+    .book-backdrop {
+      opacity: 0.38;
+      mask-image: linear-gradient(to top, transparent 20%, #000 90%);
+    }
+  }
+
+  .gilt-frame {
+    position: relative;
+    border: 1px solid rgb(217 177 102 / 0.32);
+  }
+
+  .gilt-frame::before,
+  .gilt-frame::after {
+    content: '';
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    pointer-events: none;
+    border: 1px solid var(--color-safelight);
+  }
+
+  .gilt-frame::before {
+    top: 7px;
+    left: 7px;
+    border-right: 0;
+    border-bottom: 0;
+  }
+
+  .gilt-frame::after {
+    right: 7px;
+    bottom: 7px;
+    border-top: 0;
+    border-left: 0;
+  }
+
+  /* As tall as the screen under the header: it runs a little past the fold on
+     arrival, then sticks in full view as soon as the page moves. */
+  .portrait-fit {
+    aspect-ratio: 1080 / 1526;
+    width: min(100%, max(18rem, (100svh - 7.5rem) * 1080 / 1526));
+
+    @media (width >= 64rem) {
+      width: min(44%, max(18rem, (100svh - 6rem) * 1080 / 1526));
+    }
+  }
+
+  .end-card {
+    animation: portrait-fade-in 500ms ease-out;
+  }
+
+  .buffer-ring {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 2px solid rgb(217 177 102 / 0.25);
+    border-top-color: var(--color-halation);
+    animation: buffer-ring 900ms linear infinite;
+  }
+
+  @keyframes buffer-ring {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* The phone's selects board: two columns of posters drifting past each other. */
+  .drift {
+    will-change: transform;
+    animation: drift 46s linear infinite;
+  }
+
+  .drift-reverse {
+    animation-direction: reverse;
+  }
+
+  .drift-board:not([data-live]) .drift {
+    animation-play-state: paused;
+  }
+
+  @keyframes drift {
+    to {
+      transform: translate3d(0, -50%, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .drift {
+      animation: none;
+    }
+
+    .loader-ring-wait {
+      animation: none;
+    }
   }
 }
 
@@ -368,9 +556,19 @@
     z-index: 1;
   }
 
+  .scene-fill {
+    height: 100%;
+  }
+
   .curtain {
     z-index: 2;
-    background: var(--color-curtain);
+    background:
+      radial-gradient(
+        130% 100% at 80% 110%,
+        color-mix(in srgb, var(--color-maroon) 75%, transparent),
+        transparent 60%
+      ),
+      var(--color-curtain);
     /* Lenis lands on subpixels; without this a hairline of the scene beneath
        shows along the curtain's leading edge. */
     margin-top: -1px;
@@ -390,8 +588,9 @@
     height: 64px;
     z-index: 5;
     pointer-events: none;
-    border-top: 2px solid var(--color-safelight);
-    background: linear-gradient(to bottom, rgb(212 112 58 / 0.18), transparent);
+    border-top: 1px solid var(--color-halation);
+    box-shadow: inset 0 3px 0 -1px rgb(217 177 102 / 0.45);
+    background: linear-gradient(to bottom, rgb(217 177 102 / 0.16), transparent);
   }
 
   /* svh rather than dvh, because dvh remeasures as the mobile URL bar retracts
@@ -424,7 +623,7 @@
     pointer-events: none;
     background: radial-gradient(
       120% 86% at 14% -6%,
-      rgb(242 166 90 / 0.08),
+      rgb(217 177 102 / 0.1),
       transparent 62%
     );
   }
@@ -439,9 +638,8 @@
   }
 
   /*
-   * Lit off-centre with a falloff to nothing, so each one reads as a sphere
-   * rather than a flat disc, then blurred until it is atmosphere. Only the
-   * transform animates — the blur rasterises once and is then just moved.
+   * The gradient does the softening on its own: a blur filter on top cost phones
+   * a full-size compositing pass per orb.
    */
   .curtain-orb {
     position: absolute;
@@ -451,12 +649,11 @@
     height: var(--orb-size);
     border-radius: 50%;
     background: radial-gradient(
-      circle at 34% 30%,
-      rgb(242 166 90 / 0.5),
-      rgb(212 112 58 / 0.16) 46%,
-      transparent 70%
+      closest-side,
+      rgb(217 177 102 / 0.2),
+      rgb(170 80 72 / 0.1) 45%,
+      transparent
     );
-    filter: blur(calc(var(--orb-size) * 0.14));
     animation: curtain-orb-drift var(--orb-dur) ease-in-out var(--orb-delay) infinite
       alternate;
   }
@@ -470,10 +667,10 @@
   /* A couple of cooler ones, so the field is not all the same lamp. */
   .curtain-orb[data-warm='false'] {
     background: radial-gradient(
-      circle at 34% 30%,
-      rgb(233 226 214 / 0.24),
-      rgb(148 140 129 / 0.1) 46%,
-      transparent 70%
+      closest-side,
+      rgb(244 223 174 / 0.13),
+      rgb(148 120 110 / 0.05) 50%,
+      transparent
     );
   }
 
@@ -486,8 +683,12 @@
     }
   }
 
-  /* Fewer blurred layers where the GPU budget is smallest. */
-  @media (max-width: 640px) {
+  /* Fewer layers, and no full-screen blend pass, where the GPU budget is smallest. */
+  @media (max-width: 767px) {
+    .curtain-dressing::after {
+      display: none;
+    }
+
     .curtain-orb:nth-child(n + 4) {
       display: none;
     }
@@ -499,8 +700,9 @@
     }
   }
 
-  /* With no Lenis and no motion, the whole conceit collapses to a plain stack. */
-  @media (prefers-reduced-motion: reduce) {
+  /* With no motion, or on a screen too short to hold a pinned panel (a phone on
+     its side), the whole conceit collapses to a plain stack. */
+  @media (prefers-reduced-motion: reduce), (max-height: 560px) {
     .act + .act {
       margin-top: 0;
     }
@@ -511,10 +713,16 @@
      * clip a text panel that runs long once nothing is pinned to hold it.
      */
     .pin {
-      position: static;
+      position: relative;
+      top: auto;
       height: auto;
       min-height: var(--vh);
       overflow: visible;
+    }
+
+    /* These fill their scene with a percentage height, which auto cannot give them. */
+    .scene-fill {
+      height: max(var(--vh), 26rem);
     }
 
     .curtain {
@@ -567,7 +775,7 @@
     background: radial-gradient(
       34vmax at var(--mx, 50%) var(--my, 50%),
       transparent 8%,
-      rgb(20 14 10 / 0.82) 78%
+      rgb(18 10 11 / 0.78) 82%
     );
   }
 
@@ -586,6 +794,43 @@
     transform-box: fill-box;
     transform-origin: 50% 50%;
     rotate: var(--turn, 0deg);
+  }
+
+  .reel-room {
+    background:
+      radial-gradient(
+        60% 70% at 62% 48%,
+        color-mix(in srgb, var(--color-maroon) 50%, transparent),
+        transparent
+      ),
+      var(--color-ink);
+  }
+
+  /* Seen from its side, with a far flange behind, so the film has a solid reel to leave. */
+  .reel-body {
+    --reel: 68vmin;
+    left: -24vmin;
+    top: calc(50% - var(--reel) / 2);
+    width: var(--reel);
+    height: var(--reel);
+    transform-style: preserve-3d;
+    transform: perspective(1100px) rotateY(32deg) rotateX(6deg);
+    filter: drop-shadow(0 26px 40px rgb(0 0 0 / 0.6));
+  }
+
+  @media (max-aspect-ratio: 4 / 5) {
+    .reel-body {
+      top: calc(32% - var(--reel) / 2);
+    }
+  }
+
+  .reel-flange {
+    transform: translateZ(3.4vmin);
+  }
+
+  .reel-flange-back {
+    transform: translateZ(-3.4vmin);
+    filter: brightness(0.35);
   }
 
   /* Frames come out from behind the wheel rather than starting at the edge. */
@@ -634,20 +879,14 @@
     );
     background-size: 22px 9px;
     background-repeat: repeat-x;
-    background-position: center;
+    background-position: var(--rail, 0px) center;
   }
 
   .reel-frame {
     /* The curl, set per frame by StillsScene. */
     transform: rotate(var(--tilt, 0deg));
-    transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
     outline: 1px solid rgb(233 226 214 / 0.07);
     outline-offset: -1px;
-  }
-
-  .reel-frame:hover {
-    transform: rotate(var(--tilt, 0deg)) scale(1.14) translateY(-0.5vmin);
-    z-index: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -657,15 +896,6 @@
 
     .reel-tilt {
       transform: none;
-    }
-
-    .reel-frame {
-      transition: none;
-    }
-
-    /* The curl is static, so it stays; only the hover move is dropped. */
-    .reel-frame:hover {
-      transform: rotate(var(--tilt, 0deg));
     }
   }
 }

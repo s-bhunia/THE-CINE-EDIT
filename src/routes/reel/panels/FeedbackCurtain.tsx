@@ -26,11 +26,11 @@ export function FeedbackCurtain() {
   });
 
   return (
-    <div ref={ref} className={cn(PANEL_BODY, 'gap-8 md:gap-12')}>
+    <div ref={ref} className={cn(PANEL_BODY, 'gap-8 tight:gap-4 md:gap-12')}>
       <Slate shown={inView}>SEQ 05 — WORDS — 24 FPS</Slate>
 
       <RiseIn shown={inView} delayMs={80} variant="gate">
-        <h2 className="font-display text-3xl md:text-5xl text-bone leading-tight tracking-tight">
+        <h2 className="gilt text-4xl md:text-6xl leading-tight tracking-tight">
           What couples say
         </h2>
       </RiseIn>
@@ -38,14 +38,14 @@ export function FeedbackCurtain() {
       <div className="grid gap-4 md:gap-6 sm:grid-cols-2 lg:grid-cols-3 content-start">
         {shown.map((quote, index) => (
           <RiseIn key={quote.id} shown={inView} delayMs={140 + index * 90}>
-            <figure className="h-full flex flex-col justify-between gap-6 rounded-sm border border-ink-line bg-ink-raise p-5 md:p-6 transition-colors hover:border-bone-dim">
+            <figure className="h-full flex flex-col justify-between gap-6 tight:gap-3 gilt-frame bg-ink/45 p-6 tight:p-4 md:p-8">
               <span
                 aria-hidden="true"
-                className="font-display text-4xl leading-none text-safelight"
+                className="font-display text-4xl leading-none text-safelight tight:hidden"
               >
                 &ldquo;
               </span>
-              <blockquote className="font-display text-lg md:text-xl text-bone leading-snug">
+              <blockquote className="font-display text-lg tight:text-base md:text-xl text-bone leading-snug">
                 {quote.quote}
               </blockquote>
               <figcaption className="metadata text-xs text-bone-dim uppercase tracking-widest">

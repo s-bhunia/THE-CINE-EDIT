@@ -120,7 +120,7 @@ test.describe('the staged home page', () => {
     const positions = await page
       .locator('.pin')
       .evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).position));
-    expect(new Set(positions)).toEqual(new Set(['static']));
+    expect(new Set(positions)).toEqual(new Set(['relative']));
 
     await expect(page.locator('.rise').first()).toHaveAttribute('data-in', 'true');
 

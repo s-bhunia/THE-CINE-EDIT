@@ -40,6 +40,7 @@ pnpm build:sitemap  # regenerate public/sitemap.xml on its own
 pnpm build:showreel # re-encode the showreel from source footage (needs ffmpeg)
 pnpm build:portrait # regrade the About portrait from assets/source/headshot.png
 pnpm build:videos   # re-encode every source clip to <20MB web derivatives (needs ffmpeg)
+pnpm build:light    # slow-network versions: low/mid videos, 640px images, blurred previews
 pnpm subset-fonts   # resubset public/fonts (needs Python + fontTools)
 ```
 
@@ -70,7 +71,7 @@ public/assets/about/            generated portrait derivatives
 public/fonts/                   generated font subsets
 ```
 
-`public/assets/video/` and `public/assets/photo/` hold **~4.9 GB of raw camera exports**. Vite copies `public/` into `dist/` verbatim, which produced a 5.1 GB build output and made the site undeployable. The `prune-source-media` plugin in `vite.config.ts` deletes those two directories from `dist/` after the copy, bringing the output to ~164 MB. It only ever touches `dist/`, never the sources.
+`public/assets/video/` and `public/assets/photo/` hold **~4.9 GB of raw camera exports**. Vite would copy all of `public/` into `dist/`, so `copyPublicDir` is off and the `assemble-site` plugin in `vite.config.ts` copies it instead, leaving those directories out.
 
 Those raw directories properly belong outside `public/` (as `assets/source/`, where the headshot now lives). Moving them is the better fix and would let the plugin be deleted — the plugin exists so that a build is correct whether or not that move has happened. If you move them, update the `source` paths in `scripts/build-real-works.mjs` and `SOURCE` in `scripts/build-showreel.mjs`.
 
@@ -130,7 +131,7 @@ Point `PYTHON` at a different interpreter if `python` is not the one you want (`
 
 1. **Drop the source clip in** under `public/assets/video/<some folder>/`. Keep the original; it is the master.
 2. **Register it for encoding.** Add an entry to the `WORKS` array at the top of `scripts/build-real-works.mjs` with a URL-safe `slug`, the `source` path, a `posterAt` second, three `grabsAt` seconds, and a `previewStart`/`previewDuration` for the hover preview.
-3. **Encode**: `node scripts/build-real-works.mjs`. Confirm `public/assets/works/<slug>/` now holds `full.mp4`, `preview.mp4`, `poster.avif`, `poster.webp`, `grab-1..3.avif`.
+3. **Encode**: `node scripts/build-real-works.mjs`, then `pnpm build:light` for the slow-network versions. Confirm `public/assets/works/<slug>/` now holds `full.mp4`, `preview.mp4`, `poster.avif`, `poster.webp`, `grab-1..3.avif`.
 4. **Add the content entry** to `src/content/works.ts`, using the same `slug`. It is validated against `WorkSchema` in `src/content/schema.ts`. Required fields:
 
    | Field            | Type                                                                            |
@@ -172,6 +173,15 @@ To move to a hosted service such as Mux:
 4. Populate `hlsPlaybackId` on each entry in `src/content/works.ts`.
 
 Nothing outside `provider.ts` should reference a hosting vendor.
+
+## Slow networks
+
+- **Splash**: `index.html` draws the mark before any JavaScript arrives; `AppLoader` takes over in place and `StageCurtain` hangs the curtain behind it. It waits until the hero clip can play through without stopping (`secondsNeeded` in `src/lib/network.ts`). After 12s it offers "Enter now".
+- **Hero clip**: always full quality, 1080 lines everywhere; phones get `loop-tall.mp4`, cropped upright.
+- **Quality**: for films and the showreel, `src/lib/network.ts` measures the boot download and picks `low`, `mid` or `high`. `useAdaptiveVideo` steps a film down, keeping its position, when playback stalls for 1.8s.
+- **WebGL scenes**: the curtain and the film ribbon draw fewer pixels when frames run late, and give way to a fade and a flat strip where there is no graphics hardware.
+- **Page files**: `src/lib/lazyRetry.ts` downloads each lazy chunk with `fetch` and retries before calling `import()`, because browsers never retry a failed `import()`. The file list comes from `window.__chunks`, written by the build.
+- **Link previews**: `assemble-site` writes an `index.html` with its own Open Graph tags for every page and film, plus a JPEG per film in `/og`.
 
 ## Performance budgets
 

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { holdScroll } from '@/lib/scroll';
 
 let openCount = 0;
 let restore: (() => void) | null = null;
@@ -26,11 +27,13 @@ export function useModalLayer() {
       body.style.overflow = 'hidden';
       if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
       root.setAttribute('data-modal-open', '');
+      holdScroll(true);
 
       restore = () => {
         body.style.overflow = previousOverflow;
         body.style.paddingRight = previousPadding;
         root.removeAttribute('data-modal-open');
+        holdScroll(false);
       };
     }
 

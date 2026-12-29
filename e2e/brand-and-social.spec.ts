@@ -131,7 +131,7 @@ for (const [name, viewport] of [
   });
 }
 
-test('brand marks are served and the ink is the browner ground', async ({ page }) => {
+test('brand marks are served and the ink is the wine-dark ground', async ({ page }) => {
   const missing: string[] = [];
   page.on('response', (response) => {
     if (
@@ -175,5 +175,5 @@ test('brand marks are served and the ink is the browner ground', async ({ page }
   const ink = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue('--color-ink').trim(),
   );
-  expect(ink).toBe('#140e0a');
+  expect(ink).toBe('#120a0b');
 });

@@ -3,7 +3,8 @@ import { useInView } from '@/hooks/useInView';
 import { usePrefersReducedMotion } from '@/components/ui/usePrefersReducedMotion';
 
 const NEW_SRC = '/assets/about/portrait-field-1080.avif';
-const NEW_SRCSET = '/assets/about/portrait-field.avif 640w, /assets/about/portrait-field-1080.avif 1080w';
+const NEW_SRCSET =
+  '/assets/about/portrait-field.avif 640w, /assets/about/portrait-field-1080.avif 1080w';
 const OLD_SRC_SMALL = '/assets/about/portrait.avif';
 const OLD_SRC = '/assets/about/portrait-1080.avif';
 const OLD_SRCSET = `${OLD_SRC_SMALL} 640w, ${OLD_SRC} 1080w`;
@@ -17,7 +18,7 @@ const DISSOLVE_MS = 2600;
 const GRAIN_PX = 3;
 /** Width of the soft band each grain fades across, in threshold units. */
 const SOFT = 0.12;
-const EMBER: [number, number, number] = [212, 112, 58];
+const EMBER: [number, number, number] = [217, 177, 102];
 
 type Stage = 'first' | 'dissolving' | 'second';
 
@@ -104,7 +105,10 @@ export function PortraitDissolve({ alt }: { alt: string }) {
       }
     }
 
-    const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+    const scale = Math.max(
+      canvas.width / image.naturalWidth,
+      canvas.height / image.naturalHeight,
+    );
     const drawW = image.naturalWidth * scale;
     const drawH = image.naturalHeight * scale;
     const drawX = (canvas.width - drawW) / 2;
@@ -165,7 +169,11 @@ export function PortraitDissolve({ alt }: { alt: string }) {
         className="absolute inset-0 h-full w-full object-cover"
       />
       {stage === 'dissolving' && (
-        <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full"
+        />
       )}
       {stage === 'second' && (
         <img

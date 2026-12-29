@@ -30,14 +30,14 @@ test('hero loop still renders on a low-core phone', async ({ page }) => {
   expect(hero?.src).toContain('/assets/hero/');
 });
 
-test('hero loop serves the narrow encode on a phone viewport', async ({ page }) => {
+test('hero loop serves the upright full-height encode on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.waitForLoadState('networkidle');
 
   await expect.poll(() => heroState(page), { timeout: 10000 }).not.toBeNull();
   const hero = await heroState(page);
-  expect(hero?.src).toContain('loop-720p.mp4');
+  expect(hero?.src).toContain('loop-tall.mp4');
 });
 
 test('hero falls back to the poster with reduced motion and never errors', async ({

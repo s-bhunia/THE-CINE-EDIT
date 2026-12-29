@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { LoupeImage } from './LoupeImage';
 import { Lightbox } from './Lightbox';
-import { stills } from '@/content';
+import { contactSheet } from './contactSheet';
 import { Meta } from '@/components/seo/Meta';
 
 export function LightTableRoute() {
@@ -18,15 +18,13 @@ export function LightTableRoute() {
         ]}
       />
       <div className="mb-12 border-b border-ink-line pb-4">
-        <span className="metadata text-bone-dim block mb-2">
-          SEQ 06 — LIGHT TABLE — 35MM
-        </span>
-        <h1 className="font-display text-4xl text-bone">Light Table</h1>
+        <span className="metadata text-bone-dim block mb-2">LIGHT TABLE — 35MM</span>
+        <h1 className="gilt text-5xl md:text-7xl">Light Table</h1>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2 bg-ink-raise p-8 border-x-[16px] border-black border-dashed">
-        {stills.map((still, idx) => (
-          <div key={still.id} className="flex flex-col gap-1">
+      <div className="columns-2 gap-3 md:columns-3 md:gap-4 xl:columns-4">
+        {contactSheet.map((still, idx) => (
+          <div key={still.src} className="mb-4 flex break-inside-avoid flex-col gap-1">
             <LoupeImage
               src={still.src}
               alt={`Frame ${still.frame}`}
@@ -39,7 +37,7 @@ export function LightTableRoute() {
 
       {activeIndex !== null && (
         <Lightbox
-          items={stills.map((s) => ({ src: s.src, alt: `Frame ${s.frame}` }))}
+          items={contactSheet.map((s) => ({ src: s.src, alt: `Frame ${s.frame}` }))}
           index={activeIndex}
           onClose={() => setActiveIndex(null)}
           onNavigate={setActiveIndex}

@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState } from 'react';
 import { useActiveVideo } from '@/hooks/useActiveVideo';
 import { useMediaCapability } from '@/hooks/useMediaCapability';
+import { Still } from '@/components/ui/Still';
 
 const ENTER_DELAY_MS = 140;
 
@@ -8,6 +9,7 @@ interface MicroPreviewProps {
   id: string;
   previewSrc: string;
   posterSrc: string;
+  sizes?: string;
   /**
    * `in-view` watches its own box and plays when it is centred — right for a
    * rail or a page of cards. `controlled` hands the decision to the parent,
@@ -22,6 +24,7 @@ export function MicroPreview({
   id,
   previewSrc,
   posterSrc,
+  sizes = '(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw',
   trigger = 'in-view',
   wanted = false,
 }: MicroPreviewProps) {
@@ -95,10 +98,9 @@ export function MicroPreview({
 
   return (
     <div ref={containerRef} className="relative w-full h-full bg-ink">
-      <img
+      <Still
         src={posterSrc}
-        alt=""
-        loading="lazy"
+        sizes={sizes}
         className="absolute inset-0 w-full h-full object-cover transition-opacity duration-280"
         style={{ opacity: isActive && playing ? 0 : 1 }}
       />

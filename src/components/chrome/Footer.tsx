@@ -3,10 +3,10 @@ import { WhatsAppLink } from '@/components/ui/WhatsAppLink';
 
 export function Footer() {
   return (
-    <footer className="border-t border-ink-line px-6 py-12 metadata text-sm text-bone-dim">
+    <footer className="relative z-[55] border-t border-safelight/30 bg-ink px-6 py-14 metadata text-sm text-bone-dim">
       <div className="max-w-[1920px] mx-auto flex flex-col md:flex-row justify-between gap-6">
         <div className="flex flex-col gap-1">
-          <span className="text-bone">{site.name}</span>
+          <span className="font-display gilt text-3xl tracking-tight">The Cine Edit</span>
           <span>{site.editor}</span>
         </div>
 

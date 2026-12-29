@@ -76,7 +76,13 @@ export function ReelWheel({ className }: { className?: string }) {
           />
         ))}
 
-        <circle cx="150" cy="150" r="142" fill="url(#reel-metal)" mask="url(#reel-flange-mask)" />
+        <circle
+          cx="150"
+          cy="150"
+          r="142"
+          fill="url(#reel-metal)"
+          mask="url(#reel-flange-mask)"
+        />
 
         {/* Rim lip, so the flange has an edge rather than ending flat. */}
         <circle

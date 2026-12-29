@@ -1,28 +1,12 @@
 <!doctype html>
-<html lang="en" style="color-scheme: dark; background-color: #140e0a">
+<html lang="en" style="color-scheme: dark; background-color: #120a0b">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://stream.mux.com" crossorigin />
-    <link rel="preload" as="image" href="/assets/hero/poster.avif?v=3" fetchpriority="high" />
-    <link
-      rel="preload"
-      as="font"
-      href="/fonts/fraunces-variable.woff2"
-      type="font/woff2"
-      crossorigin="anonymous"
-    />
-    <link
-      rel="preload"
-      as="font"
-      href="/fonts/instrument-sans-variable.woff2"
-      type="font/woff2"
-      crossorigin="anonymous"
-    />
-    <!-- The hero wordmark is set in the mono face, so it is above the fold now. -->
+    <meta name="theme-color" content="#120a0b" />
     <link
       rel="preload"
       as="font"
@@ -30,11 +14,63 @@
       type="font/woff2"
       crossorigin="anonymous"
     />
-
+    <link
+      rel="preload"
+      as="font"
+      href="/fonts/fraunces-variable.woff2"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    <script>
+      if (location.pathname === '/')
+        document.head.append(
+          Object.assign(document.createElement('link'), {
+            rel: 'preload',
+            as: 'image',
+            href: '/assets/hero/poster.avif?v=3',
+            fetchPriority: 'high',
+          }),
+        );
+      setTimeout(
+        () => document.getElementById('boot-retry')?.removeAttribute('hidden'),
+        15000,
+      );
+    </script>
     <title>THE CINE EDIT</title>
+    <!--page-meta-->
   </head>
   <body>
+    <div id="boot" class="loader bg-ink">
+      <div class="loader-body">
+        <span class="loader-seal">
+          <svg viewBox="0 0 150 150" class="loader-ring loader-ring-wait">
+            <circle cx="75" cy="75" r="72" class="loader-ring-track" />
+            <circle
+              cx="75"
+              cy="75"
+              r="72"
+              class="loader-ring-fill"
+              stroke-dasharray="452.4"
+              stroke-dashoffset="352.9"
+            />
+          </svg>
+          <img
+            src="/assets/brand/mark-160.webp"
+            alt=""
+            width="152"
+            height="160"
+            class="loader-mark"
+            fetchpriority="high"
+          />
+        </span>
+        <p class="loader-name metadata">THE CINE EDIT</p>
+        <a id="boot-retry" class="loader-retry metadata" href="" hidden
+          >Slow connection. Tap to try again.</a
+        >
+      </div>
+    </div>
     <div id="root"></div>
+    <!--chunks-->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

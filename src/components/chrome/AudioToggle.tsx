@@ -4,6 +4,7 @@ import { useMediaCapability } from '@/hooks/useMediaCapability';
 
 const BAR_WEIGHTS = [0.62, 1, 0.78];
 const IDLE_LEVEL = 0.16;
+const MUTED_LEVEL = 0.6;
 const FLOOR_HEIGHT = 2;
 const CEILING_HEIGHT = 16;
 
@@ -36,7 +37,7 @@ export function AudioToggle() {
     };
 
     if (isMuted) {
-      paint(0);
+      paint(MUTED_LEVEL);
       return;
     }
 
@@ -78,7 +79,7 @@ export function AudioToggle() {
             bars.current[index] = node;
           }}
           aria-hidden="true"
-          className="w-[3px] bg-bone"
+          className={`w-[3px] bg-bone ${isMuted ? 'opacity-40' : ''}`}
           style={{ height: `${FLOOR_HEIGHT}px` }}
         />
       ))}

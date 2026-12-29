@@ -35,6 +35,7 @@ const contactSchema = z.object({
 type ContactFormData = z.infer<typeof contactSchema>;
 
 const MIN_FILL_TIME_MS = 1500;
+const SUBMIT_TIMEOUT_MS = 25_000;
 
 const CLAPPER_STRIPES =
   'repeating-linear-gradient(45deg, var(--color-ink) 0, var(--color-ink) 20px, var(--color-bone) 20px, var(--color-bone) 40px)';
@@ -67,6 +68,7 @@ export function SlateForm() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
+        signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS),
       });
 
       if (!response.ok) throw new Error(`Contact submission failed: ${response.status}`);
@@ -81,7 +83,7 @@ export function SlateForm() {
   };
 
   return (
-    <div className="relative border-4 border-bone bg-ink w-full max-w-2xl overflow-hidden">
+    <div className="relative border-4 border-bone bg-ink-raise w-full max-w-2xl overflow-hidden">
       <motion.div
         initial={{ rotate: -15, originX: 0, originY: 1 }}
         animate={{ rotate: submitStatus === 'success' ? 0 : -15 }}
@@ -194,16 +196,17 @@ export function SlateForm() {
               />
 
               {submitStatus === 'error' && (
-                <div className="border border-safelight bg-safelight/10 p-4" role="alert">
-                  <span className="metadata text-safelight text-sm">
-                    TRANSMISSION FAILED — EMAIL {site.contact.email} DIRECTLY
+                <div className="border border-alert bg-alert/10 p-4" role="alert">
+                  <span className="metadata text-alert text-sm">
+                    Not sent. Your answers are still here: try again, or email{' '}
+                    {site.contact.email}.
                   </span>
                 </div>
               )}
 
               <Button
                 type="submit"
-                variant="primary"
+                variant="gold"
                 size="md"
                 className="mt-2 w-full justify-center"
                 disabled={submitStatus === 'submitting'}

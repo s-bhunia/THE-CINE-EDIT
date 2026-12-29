@@ -7,28 +7,26 @@ import { PortraitDissolve } from './PortraitDissolve';
 
 export function AboutRoute() {
   return (
-    <article className="pt-32 px-6 pb-24 max-w-[1920px] mx-auto min-h-screen">
+    <article className="pt-32 lg:pt-28 px-6 pb-24 max-w-[1920px] mx-auto min-h-screen">
       <Meta
         title="The Editor"
         description={`${site.editor} — wedding and cinematic film editor profile, philosophy, and technical workflow.`}
       />
 
-      <div className="mb-12 border-b border-ink-line pb-4">
-        <span className="metadata text-bone-dim">SEQ 08 — THE EDITOR — PROFILE</span>
+      <div className="mb-12 lg:mb-8 border-b border-ink-line pb-4">
+        <span className="metadata text-bone-dim">THE EDITOR — PROFILE</span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-6 relative">
-        <div className="lg:col-span-5 lg:col-start-2">
-          <div className="aspect-[1080/1526] bg-ink-raise overflow-hidden relative">
-            <PortraitDissolve alt={site.editor} />
+      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-center gap-12 lg:gap-[5vw]">
+        <div className="portrait-fit gilt-frame flex-none self-center lg:self-start lg:sticky lg:top-[5.5rem] bg-ink-raise overflow-hidden">
+          <PortraitDissolve alt={site.editor} />
 
-            <div className="absolute -bottom-12 -right-12 w-64 h-64 z-20 hidden lg:block pointer-events-none">
-              <ReelStage />
-            </div>
+          <div className="absolute -bottom-[9%] -right-[9%] w-[48%] aspect-square z-20 hidden lg:block pointer-events-none">
+            <ReelStage />
           </div>
         </div>
 
-        <div className="lg:col-span-5 lg:col-start-8 flex flex-col gap-12 pt-8">
+        <div className="min-w-0 lg:flex-1 lg:max-w-3xl flex flex-col gap-12 lg:gap-8 pt-8 lg:pt-4">
           <h1 className="text-4xl text-bone tracking-tight uppercase metadata">
             {site.editor}
           </h1>
@@ -41,8 +39,8 @@ export function AboutRoute() {
 
           <SocialRow />
 
-          <blockquote className="my-12">
-            <p className="font-display text-4xl lg:text-5xl text-bone leading-tight tracking-tight">
+          <blockquote className="my-12 lg:my-4">
+            <p className="font-display gilt text-4xl lg:text-5xl leading-tight tracking-tight">
               &ldquo;{about.philosophy}&rdquo;
             </p>
           </blockquote>

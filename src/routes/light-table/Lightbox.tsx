@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { audioEngine } from '@/lib/audio/engine';
+import { Still } from '@/components/ui/Still';
 import { useModalLayer } from '@/hooks/useModalLayer';
 
 interface LightboxItem {
@@ -92,10 +93,36 @@ export function Lightbox({ items, index, onClose, onNavigate }: LightboxProps) {
       onTouchEnd={handleTouchEnd}
       onClick={onClose}
     >
-      <img
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onNavigate((index - 1 + items.length) % items.length);
+        }}
+        aria-label="Previous frame"
+        className="absolute inset-y-24 left-0 z-10 hidden w-16 text-2xl text-bone hover:text-halation md:block"
+      >
+        ◂
+      </button>
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onNavigate((index + 1) % items.length);
+        }}
+        aria-label="Next frame"
+        className="absolute inset-y-24 right-0 z-10 hidden w-16 text-2xl text-bone hover:text-halation md:block"
+      >
+        ▸
+      </button>
+
+      <Still
+        key={current.src}
+        sizes="90vw"
+        loading="eager"
         src={current.src}
         alt={current.alt}
-        className="max-w-[90vw] max-h-[90vh] object-contain"
+        width={1600}
+        height={900}
+        className="h-auto max-h-[86vh] w-auto max-w-[90vw] object-contain"
         onClick={(e) => e.stopPropagation()}
       />
 
@@ -103,7 +130,7 @@ export function Lightbox({ items, index, onClose, onNavigate }: LightboxProps) {
         ref={closeRef}
         onClick={onClose}
         aria-label="Close lightbox"
-        className="absolute top-6 right-6 metadata text-bone hover:text-safelight"
+        className="absolute top-4 right-4 metadata px-3 py-2 text-bone hover:text-halation"
       >
         ESC
       </button>

@@ -16,12 +16,10 @@ export function ContactRoute() {
       />
       <div className="lg:col-span-4 lg:col-start-2 flex flex-col gap-8">
         <div className="border-b border-ink-line pb-4">
-          <span className="metadata text-bone-dim">SEQ 09 — THE SLATE — ENQUIRY</span>
+          <span className="metadata text-bone-dim">THE SLATE — ENQUIRY</span>
         </div>
 
-        <h1 className="font-display text-5xl lg:text-6xl text-bone leading-none">
-          Ready to cut.
-        </h1>
+        <h1 className="gilt text-6xl lg:text-8xl leading-none">Ready to cut.</h1>
 
         <p className="text-lg text-bone/80 max-w-[40ch]">
           For bookings, rate cards, or technical inquiries regarding remote proxy

@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMediaCapability } from '@/hooks/useMediaCapability';
 import { bootStore } from '@/store/boot';
+import { secondsNeeded } from '@/lib/network';
 
 interface LoopVideoProps {
-  av1Src?: string;
-  hevcSrc?: string;
-  h264Src: string;
-  h264SrcNarrow?: string;
+  loops: { wide: string; tall: string };
   posterSrc: string;
-  narrowBreakpoint?: string;
   onVideoElement?: (element: HTMLVideoElement | null) => void;
   plateHidden?: boolean;
   /** Held false while the boot splash covers the screen, so the loop is not
@@ -22,20 +19,18 @@ interface LoopVideoProps {
   holdsBoot?: boolean;
 }
 
-const REVEAL_EVENTS = ['loadeddata', 'canplay', 'playing'] as const;
+const UPRIGHT_PHONE = '(max-width: 768px) and (orientation: portrait)';
 const HAVE_METADATA = 1;
 const HAVE_CURRENT_DATA = 2;
 const HAVE_ENOUGH_DATA = 4;
-/** Seconds buffered ahead that count as "loaded" for the splash's bar. */
-const BOOT_BUFFER_TARGET_S = 6;
+/** A download that has not moved for this long is not going to finish. */
+const GIVE_UP_AFTER_MS = 12000;
+/** Browsers stop downloading once they are content, well short of the whole clip. */
+const SETTLED_AFTER_MS = 2500;
 
 export function LoopVideo({
-  av1Src,
-  hevcSrc,
-  h264Src,
-  h264SrcNarrow,
+  loops,
   posterSrc,
-  narrowBreakpoint = '(max-width: 768px)',
   onVideoElement,
   plateHidden = false,
   startWhen = true,
@@ -48,6 +43,11 @@ export function LoopVideo({
   const [booting] = useState(() => holdsBoot && !bootStore.getSnapshot());
   const { allowHeroVideo } = useMediaCapability();
   const [showVideo, setShowVideo] = useState(false);
+  const [src] = useState(() =>
+    window.matchMedia(UPRIGHT_PHONE).matches ? loops.tall : loops.wide,
+  );
+  // The poster goes first: on a thin connection the clip would starve it.
+  const [posterReady, setPosterReady] = useState(false);
 
   const attemptPlay = useCallback(() => {
     const video = videoRef.current;
@@ -81,9 +81,8 @@ export function LoopVideo({
     if (!video || !allowHeroVideo) return;
 
     const reveal = () => setShowVideo(true);
-    for (const eventName of REVEAL_EVENTS) video.addEventListener(eventName, reveal);
-
-    if (video.readyState >= HAVE_CURRENT_DATA) reveal();
+    video.addEventListener('playing', reveal);
+    if (!video.paused) reveal();
 
     const syncWithVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -95,7 +94,7 @@ export function LoopVideo({
     document.addEventListener('visibilitychange', syncWithVisibility);
 
     return () => {
-      for (const eventName of REVEAL_EVENTS) video.removeEventListener(eventName, reveal);
+      video.removeEventListener('playing', reveal);
       document.removeEventListener('visibilitychange', syncWithVisibility);
       video.pause();
       video.removeAttribute('src');
@@ -105,48 +104,73 @@ export function LoopVideo({
   }, [allowHeroVideo, onVideoElement, attemptPlay]);
 
   useEffect(() => {
-    if (!booting) return;
     const poster = posterRef.current;
     if (!poster) return;
-    const hold = bootStore.hold();
+    const hold = booting ? bootStore.hold() : null;
+    const done = () => {
+      setPosterReady(true);
+      hold?.release();
+    };
     if (poster.complete) {
-      hold.release();
+      done();
       return;
     }
-    poster.addEventListener('load', hold.release, { once: true });
-    poster.addEventListener('error', hold.release, { once: true });
+    poster.addEventListener('load', done, { once: true });
+    poster.addEventListener('error', done, { once: true });
     return () => {
-      poster.removeEventListener('load', hold.release);
-      poster.removeEventListener('error', hold.release);
-      hold.release();
+      poster.removeEventListener('load', done);
+      poster.removeEventListener('error', done);
+      hold?.release();
     };
   }, [booting]);
 
+  // The splash waits until the clip can play to its end without stopping.
   useEffect(() => {
     const video = videoRef.current;
     if (!booting || !video || !allowHeroVideo) return;
     const hold = bootStore.hold();
+    let startedAt = 0;
+    let giveUp: ReturnType<typeof setTimeout> | undefined;
 
     const measure = () => {
-      if (video.readyState >= HAVE_ENOUGH_DATA) return hold.release();
       const { buffered, duration } = video;
-      if (buffered.length === 0) return;
-      const ahead = buffered.end(buffered.length - 1) - video.currentTime;
-      const target = Math.min(BOOT_BUFFER_TARGET_S, duration || BOOT_BUFFER_TARGET_S);
-      if (ahead >= target) return hold.release();
-      hold.progress(ahead / target);
+      const enough = video.readyState >= HAVE_ENOUGH_DATA;
+      // Safari can be ready to play without ever saying what it has buffered.
+      if (enough && buffered.length === 0) return hold.release();
+      if (!duration || buffered.length === 0) return;
+      startedAt ||= performance.now();
+      const ahead = buffered.end(buffered.length - 1);
+      const needed = secondsNeeded(ahead, performance.now() - startedAt, duration);
+      if (enough && ahead >= needed) return hold.release();
+      hold.progress(ahead / needed);
+      clearTimeout(giveUp);
+      giveUp = setTimeout(hold.release, enough ? SETTLED_AFTER_MS : GIVE_UP_AFTER_MS);
     };
     const events = ['progress', 'loadeddata', 'canplay', 'canplaythrough'] as const;
     for (const name of events) video.addEventListener(name, measure);
     video.addEventListener('error', hold.release);
+    giveUp = setTimeout(hold.release, GIVE_UP_AFTER_MS * 2);
     measure();
 
     return () => {
       for (const name of events) video.removeEventListener(name, measure);
       video.removeEventListener('error', hold.release);
+      clearTimeout(giveUp);
       hold.release();
     };
   }, [booting, allowHeroVideo]);
+
+  // iPhones buffer nothing until playback has been asked for.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!booting || !posterReady || !video || startWhenRef.current) return;
+    void video
+      .play()
+      .then(() => {
+        if (!startWhenRef.current) video.pause();
+      })
+      .catch(() => {});
+  }, [booting, posterReady]);
 
   // Playback is deliberately not an autoplay attribute: it starts here, rewound,
   // once the splash has lifted, and stops again whenever the plate is covered.
@@ -156,7 +180,7 @@ export function LoopVideo({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !allowHeroVideo || !startWhen) return;
+    if (!video || !allowHeroVideo || !startWhen || !posterReady) return;
 
     if (paused) {
       video.pause();
@@ -171,7 +195,7 @@ export function LoopVideo({
       }
     }
     attemptPlay();
-  }, [allowHeroVideo, startWhen, paused, attemptPlay]);
+  }, [allowHeroVideo, startWhen, paused, posterReady, attemptPlay]);
 
   return (
     <div className="relative w-full h-full bg-ink">
@@ -190,21 +214,12 @@ export function LoopVideo({
           loop
           muted
           playsInline
-          preload={booting ? 'auto' : 'metadata'}
+          preload={posterReady ? 'auto' : 'none'}
           aria-hidden="true"
           tabIndex={-1}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-520 ease-[cubic-bezier(0.16,1,0.3,1)] ${showVideo && !plateHidden ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${showVideo && !plateHidden ? 'opacity-100' : 'opacity-0'}`}
         >
-          {av1Src && <source src={av1Src} type="video/webm; codecs=av01.0.05M.08" />}
-          {hevcSrc && <source src={hevcSrc} type="video/mp4; codecs=hev1.1.6.L93.B0" />}
-          {h264SrcNarrow && (
-            <source
-              src={h264SrcNarrow}
-              media={narrowBreakpoint}
-              type="video/mp4; codecs=avc1.4D401E"
-            />
-          )}
-          <source src={h264Src} type="video/mp4; codecs=avc1.4D401E" />
+          <source src={src} type="video/mp4" />
         </video>
       )}
     </div>

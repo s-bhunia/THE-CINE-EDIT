@@ -13,6 +13,16 @@ export function registerLenis(next: Lenis | null) {
   instance = next;
 }
 
+export function holdScroll(held: boolean) {
+  if (held) instance?.stop();
+  else instance?.start();
+}
+
+export function scrollToPosition(top: number) {
+  if (instance) instance.scrollTo(top, { duration: 1.4, force: true });
+  else window.scrollTo({ top });
+}
+
 export function scrollToTop() {
   if (instance) {
     instance.scrollTo(0, { immediate: true, force: true });

@@ -1,5 +1,6 @@
 import { useState, useRef, type MouseEvent } from 'react';
 import { useMediaCapability } from '@/hooks/useMediaCapability';
+import { Still } from '@/components/ui/Still';
 
 interface LoupeImageProps {
   src: string;
@@ -41,12 +42,19 @@ export function LoupeImage({ src, alt, onClick }: LoupeImageProps) {
       aria-label={`Open ${alt} in the lightbox`}
       className="relative block w-full cursor-zoom-in overflow-hidden p-0 border-0 bg-transparent focus-visible:[outline:2px_solid_var(--color-safelight)] focus-visible:[outline-offset:2px]"
     >
-      <img src={src} alt={alt} loading="lazy" className="w-full h-auto bg-ink-raise" />
+      <Still
+        src={src}
+        alt={alt}
+        sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+        width={src.includes('/client-01') || src.includes('/client-02') ? 1080 : 1600}
+        height={src.includes('/client-01') || src.includes('/client-02') ? 1080 : 900}
+        className="h-auto w-full bg-ink-raise"
+      />
 
       {loupe.active && (
         <span
           aria-hidden="true"
-          className="absolute pointer-events-none z-10 block border border-ink-line rounded-full overflow-hidden"
+          className="absolute pointer-events-none z-10 block border border-safelight rounded-full overflow-hidden"
           style={{
             width: `${LOUPE_SIZE}px`,
             height: `${LOUPE_SIZE}px`,

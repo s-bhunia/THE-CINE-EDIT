@@ -4,7 +4,7 @@ import type { ComponentPropsWithRef, CSSProperties, ReactNode, Ref } from 'react
 import { cn } from '@/lib/cn';
 import { ENTRANCE_TIMING, FOCUS_RING, MICRO_DURATION } from './tokens';
 
-export type ButtonVariant = 'primary' | 'ghost' | 'bare';
+export type ButtonVariant = 'primary' | 'gold' | 'ghost' | 'bare';
 export type ButtonSize = 'sm' | 'md';
 
 interface ButtonOwnProps {
@@ -41,6 +41,7 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-bone text-ink hover:bg-safelight hover:text-ink',
+  gold: 'bg-safelight text-ink hover:bg-halation',
   ghost: 'border border-ink-line bg-transparent text-bone hover:border-bone',
   bare: 'bg-transparent text-bone hover:text-safelight',
 };

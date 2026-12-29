@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { audioEngine } from '@/lib/audio/engine';
 import { useMediaCapability } from '@/hooks/useMediaCapability';
 import { useModalLayer } from '@/hooks/useModalLayer';
+import type { Renditions } from '@/lib/video/renditions';
+import { useAdaptiveVideo } from '@/lib/video/useAdaptiveVideo';
+import { EndCard } from './EndCard';
 import { toTimecode } from '@/lib/format/timecode';
 
 const TIMECODE_FPS = 24;
-const MP4_TYPE = 'video/mp4; codecs=avc1.640028';
-const NARROW_VIEWPORT = '(max-width: 768px)';
 const SKIP_SECONDS = 5;
 const CONTROLS_IDLE_MS = 2500;
 const REVEAL_THROTTLE_MS = 200;
@@ -27,17 +28,13 @@ interface BufferedSpan {
   end: number;
 }
 
-export interface OverlayPlayerSources {
-  h1080: string;
-  h720: string;
-}
-
 interface OverlayPlayerProps {
   assetId: string;
   label: string;
-  sources: OverlayPlayerSources;
+  sources: Renditions;
   poster: string;
   durationSeconds: number;
+  endCard?: { to: string; label: string };
   onClose: () => void;
 }
 
@@ -56,6 +53,7 @@ export function OverlayPlayer({
   sources,
   poster,
   durationSeconds,
+  endCard,
   onClose,
 }: OverlayPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -66,6 +64,8 @@ export function OverlayPlayer({
   const { allowMotion } = useMediaCapability();
 
   useModalLayer();
+  const { buffering } = useAdaptiveVideo(videoRef, sources);
+  const [ended, setEnded] = useState(false);
 
   const [duration, setDuration] = useState(durationSeconds);
   const [currentTime, setCurrentTime] = useState(0);
@@ -134,6 +134,12 @@ export function OverlayPlayer({
       void Promise.resolve(shell.requestFullscreen()).catch(() => {});
     } else if (typeof shell.webkitRequestFullscreen === 'function') {
       void Promise.resolve(shell.webkitRequestFullscreen()).catch(() => {});
+    } else {
+      // iPhones only allow the video itself to go full screen.
+      (
+        videoRef.current as
+          (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null
+      )?.webkitEnterFullscreen?.();
     }
   }, []);
 
@@ -190,7 +196,15 @@ export function OverlayPlayer({
       readBuffered();
     };
 
-    const handlePlay = () => setPlaying(true);
+    const handlePlay = () => {
+      setPlaying(true);
+      setEnded(false);
+    };
+    const handleEnded = () => {
+      setPlaying(false);
+      setEnded(true);
+      sessionStorage.removeItem(storageKey);
+    };
     const handlePause = () => setPlaying(false);
     const handleVolumeChange = () => {
       setMuted(video.muted);
@@ -203,13 +217,13 @@ export function OverlayPlayer({
     video.addEventListener('progress', readBuffered);
     video.addEventListener('play', handlePlay);
     video.addEventListener('pause', handlePause);
-    video.addEventListener('ended', handlePause);
+    video.addEventListener('ended', handleEnded);
     video.addEventListener('volumechange', handleVolumeChange);
 
     video.muted = audioEngine.isMediaMuted();
-    video.preload = 'metadata';
-    video.load();
-    void video.play().catch(() => {
+    video.preload = 'auto';
+    void video.play().catch((error: unknown) => {
+      if (!(error instanceof DOMException) || error.name !== 'NotAllowedError') return;
       // The player only opens from a click, so sound is normally allowed. If the
       // browser refuses anyway, fall back to a muted start rather than a stalled
       // film — the volumechange handler surfaces the unmute affordance.
@@ -224,14 +238,9 @@ export function OverlayPlayer({
       video.removeEventListener('progress', readBuffered);
       video.removeEventListener('play', handlePlay);
       video.removeEventListener('pause', handlePause);
-      video.removeEventListener('ended', handlePause);
+      video.removeEventListener('ended', handleEnded);
       video.removeEventListener('volumechange', handleVolumeChange);
       disposeAudio();
-
-      video.pause();
-      video.preload = 'none';
-      video.removeAttribute('src');
-      video.load();
     };
   }, [storageKey]);
 
@@ -324,7 +333,6 @@ export function OverlayPlayer({
       return;
     }
     const timer = window.setTimeout(() => {
-      if (shellRef.current?.contains(document.activeElement)) return;
       setControlsVisible(false);
     }, CONTROLS_IDLE_MS);
     return () => window.clearTimeout(timer);
@@ -335,7 +343,7 @@ export function OverlayPlayer({
   const chromeTransition = allowMotion ? 'transition-opacity duration-300 ease-out' : '';
   const chromeState = controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none';
   const buttonClass =
-    'metadata text-[11px] uppercase tracking-[0.08em] px-2 py-1 rounded-[2px] border border-ink-line text-bone-dim hover:text-safelight hover:border-safelight focus-visible:outline-1 focus-visible:outline-safelight';
+    'metadata text-[11px] uppercase tracking-[0.08em] px-3 py-2 rounded-[2px] border border-ink-line bg-ink/70 text-bone hover:text-safelight hover:border-safelight focus-visible:outline-1 focus-visible:outline-safelight';
   const rangeClass =
     'relative w-full appearance-none bg-transparent focus:outline-none [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-[2px] [&::-webkit-slider-thumb]:bg-safelight [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-[2px] [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:bg-safelight';
 
@@ -344,12 +352,13 @@ export function OverlayPlayer({
       role="dialog"
       aria-modal="true"
       aria-label={`${label} — full screen player`}
-      className="fixed inset-0 z-[100] bg-ink flex items-center justify-center p-4 lg:p-16"
+      className={`fixed inset-0 z-[100] bg-ink flex items-center justify-center p-2 lg:p-10 ${controlsVisible ? '' : 'cursor-none'}`}
       onPointerMove={revealControls}
       onPointerDown={revealControls}
       onClick={onClose}
-      onFocus={() => {
-        setChromeFocused(true);
+      onFocus={(event) => {
+        // A mouse click also moves focus; only keyboard focus should pin the controls.
+        setChromeFocused(event.target.matches(':focus-visible'));
         setControlsVisible(true);
       }}
       onBlur={(event) => {
@@ -358,7 +367,7 @@ export function OverlayPlayer({
     >
       <div
         ref={shellRef}
-        className="relative z-10 w-full max-w-7xl aspect-video bg-ink border border-ink-line"
+        className="relative z-10 aspect-video w-full max-w-[min(100%,calc((100svh-4rem)*16/9))] border border-safelight/30 bg-ink"
         onClick={(event) => event.stopPropagation()}
       >
         <video
@@ -368,13 +377,24 @@ export function OverlayPlayer({
           preload="metadata"
           controls={false}
           className="absolute inset-0 w-full h-full object-contain"
-        >
-          <source src={sources.h720} type={MP4_TYPE} media={NARROW_VIEWPORT} />
-          <source src={sources.h1080} type={MP4_TYPE} />
-        </video>
+        />
+
+        {buffering && (
+          <div
+            role="status"
+            className="pointer-events-none absolute inset-0 grid place-items-center"
+          >
+            <span className="buffer-ring" />
+            <span className="sr-only">Buffering</span>
+          </div>
+        )}
+
+        {ended && endCard && (
+          <EndCard {...endCard} onReplay={() => void videoRef.current?.play()} />
+        )}
 
         <div
-          className={`absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 ${chromeTransition} ${chromeState}`}
+          className={`absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 p-4 ${chromeTransition} ${chromeState}`}
         >
           <p className="metadata text-[11px] uppercase tracking-[0.08em] text-bone-dim">
             {label}
@@ -385,7 +405,7 @@ export function OverlayPlayer({
         </div>
 
         <div
-          className={`absolute inset-x-0 bottom-0 flex flex-col gap-3 border-t border-ink-line bg-ink/85 p-4 ${chromeTransition} ${chromeState}`}
+          className={`absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 border-t border-ink-line bg-ink/85 p-4 ${chromeTransition} ${chromeState}`}
         >
           {muted && (
             <button

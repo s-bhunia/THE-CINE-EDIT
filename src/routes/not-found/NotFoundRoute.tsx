@@ -7,7 +7,7 @@ export function NotFoundRoute() {
       <meta name="robots" content="noindex" />
       <div className="absolute inset-0 opacity-10 bg-[url('/noise.svg')] mix-blend-overlay pointer-events-none" />
 
-      <div className="max-w-2xl w-full border-2 border-safelight p-12 text-center bg-safelight/5">
+      <div className="max-w-2xl w-full border-2 border-safelight px-6 py-12 md:p-12 text-center bg-safelight/5">
         <h1 className="font-mono text-4xl md:text-5xl text-safelight tracking-tighter mb-4">
           MEDIA OFFLINE
         </h1>
@@ -20,7 +20,7 @@ export function NotFoundRoute() {
 
         <Link
           to="/work"
-          className="metadata text-bone border border-ink-line px-6 py-3 hover:text-safelight hover:border-safelight transition-colors bg-ink-raise"
+          className="metadata inline-block text-bone border border-ink-line px-6 py-3 hover:text-safelight hover:border-safelight transition-colors bg-ink-raise"
         >
           ◂ RELINK TO SELECTS
         </Link>

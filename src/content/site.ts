@@ -48,7 +48,7 @@ export const site = SiteSchema.parse({
     location: 'Club more, chhatreswar mandir, Chhatri, Egra, West Bengal 721429',
     locationLink: 'https://maps.app.goo.gl/uzqyRk58JJiypZfD6',
   },
-  availability: 'BOOKING — AUTUMN 2026',
+  availability: 'BOOKING 2027 WEDDINGS',
   positioning: {
     statement: 'Great Footage Deserves Great Editing.',
     answer:

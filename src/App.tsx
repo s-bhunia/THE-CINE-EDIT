@@ -1,5 +1,5 @@
-import { Outlet, useLocation } from 'react-router';
-import { Suspense, lazy, useEffect } from 'react';
+import { useLocation } from 'react-router';
+import { Suspense, useEffect } from 'react';
 import { AppLoader } from '@/components/chrome/AppLoader';
 import { Header } from '@/components/chrome/Header';
 import { Footer } from '@/components/chrome/Footer';
@@ -7,27 +7,23 @@ import { SafeAreaGuides } from '@/components/chrome/SafeAreaGuides';
 import { Timecode } from '@/components/chrome/Timecode';
 import { AudioToggle } from '@/components/chrome/AudioToggle';
 import { WhatsAppFab } from '@/components/chrome/WhatsAppFab';
-import { CutTransition } from '@/components/chrome/CutTransition';
+import { StageCurtain } from '@/components/chrome/StageCurtain';
+import { StagedOutlet } from '@/components/chrome/StagedOutlet';
+import { RouteProgress } from '@/components/chrome/RouteProgress';
 import { useLenis } from '@/hooks/useLenis';
 import { useIntroDone } from '@/hooks/useIntroDone';
 import { bootStore } from '@/store/boot';
+import { lazyExtra, prefetchRoutes } from '@/lib/lazyRetry';
+import { linkTier } from '@/lib/network';
 import { initAnalytics, trackPageview } from '@/lib/analytics';
 
-const MediaDiagnostics = lazy(() =>
+const PREFETCH_AFTER_MS = { high: 1500, mid: 6000, low: 15000 };
+
+const MediaDiagnostics = lazyExtra('MediaDiagnostics', () =>
   import('@/components/media/MediaDiagnostics').then((m) => ({
     default: m.MediaDiagnostics,
   })),
 );
-
-/**
- * Sits after the Outlet inside its Suspense boundary, so its effect runs only
- * once the lazy page has resolved and committed — after the page's own effects,
- * which is where it takes its boot holds.
- */
-function RouteReady() {
-  useEffect(() => bootStore.markRouteReady(), []);
-  return null;
-}
 
 export default function App() {
   useLenis();
@@ -42,6 +38,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!introDone) return;
+    const timer = setTimeout(prefetchRoutes, PREFETCH_AFTER_MS[linkTier()]);
+    return () => clearTimeout(timer);
+  }, [introDone]);
+
+  useEffect(() => {
     trackPageview(location.pathname);
   }, [location.pathname]);
 
@@ -54,7 +56,8 @@ export default function App() {
       >
         Skip to content
       </a>
-      <CutTransition />
+      <RouteProgress />
+      <StageCurtain />
       <SafeAreaGuides />
       <Header />
       <Timecode />
@@ -67,8 +70,7 @@ export default function App() {
         className="relative z-10 w-full min-h-screen focus:outline-none"
       >
         <Suspense fallback={<div className="min-h-screen bg-ink" />}>
-          <Outlet />
-          <RouteReady />
+          <StagedOutlet />
         </Suspense>
       </main>
 

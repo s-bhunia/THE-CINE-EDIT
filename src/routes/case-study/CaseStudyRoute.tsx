@@ -1,33 +1,27 @@
-import { useEffect, useRef } from 'react';
-import { useParams, Navigate } from 'react-router';
+import { useState } from 'react';
+import { useLocation, useParams, Navigate } from 'react-router';
 import { works } from '@/content/works';
 import { Meta } from '@/components/seo/Meta';
+import { Button } from '@/components/ui/Button';
+import { Still } from '@/components/ui/Still';
+import { FilmPlayer } from './FilmPlayer';
 import { AdjacentClips } from './AdjacentClips';
 import { analyticsEvents } from '@/lib/analytics';
-import { audioEngine } from '@/lib/audio/engine';
 import { toIsoDate } from '@/lib/format/date';
+
+const UNNAMED_CLIENT = 'Private commission';
 
 export function CaseStudyRoute() {
   const { slug } = useParams();
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const { state } = useLocation();
+  const [copied, setCopied] = useState(false);
   const workIndex = works.findIndex((w) => w.slug === slug);
   const work = works[workIndex];
 
-  // Films start with sound on, and whichever way the visitor sets it here is the
-  // way the next player they open starts.
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = audioEngine.isMediaMuted();
-    const remember = () => audioEngine.setMediaMuted(video.muted);
-    video.addEventListener('volumechange', remember);
-    return () => video.removeEventListener('volumechange', remember);
-  }, [slug]);
-
   if (!work) return <Navigate to="/404" replace />;
 
-  const prev = workIndex > 0 ? works[workIndex - 1] : works[works.length - 1];
-  const next = workIndex < works.length - 1 ? works[workIndex + 1] : works[0];
+  const prev = works[(workIndex - 1 + works.length) % works.length]!;
+  const next = works[(workIndex + 1) % works.length]!;
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -37,15 +31,17 @@ export function CaseStudyRoute() {
       await navigator.share({ title: work.title, url }).catch(() => {});
     } else {
       await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
   return (
-    <article className="min-h-screen bg-ink">
+    <article className="min-h-screen bg-ink pt-20">
       <Meta
         title={work.title}
         description={work.body[0]}
-        image={work.posterAvif}
+        image={`/og/${work.slug}.jpg`}
         type="video.movie"
         breadcrumbs={[
           { name: 'Reel', path: '/' },
@@ -59,36 +55,17 @@ export function CaseStudyRoute() {
           description: work.body[0],
           thumbnailUrl: `${window.location.origin}${work.posterAvif}`,
           uploadDate: toIsoDate(work.year),
-          duration: `PT${Math.round(work.runtimeSeconds / 60)}M`,
+          contentUrl: `${window.location.origin}${work.videoSrc}`,
+          duration: `PT${Math.floor(work.runtimeSeconds / 60)}M${work.runtimeSeconds % 60}S`,
         }}
       />
 
-      <div
-        className="w-full bg-black mx-auto"
-        style={{
-          aspectRatio: work.aspect.replace(':', '/'),
-          maxHeight: '90vh',
-        }}
-      >
-        <video
-          ref={videoRef}
-          src={work.videoSrc}
-          controls
-          preload="none"
-          poster={work.posterAvif}
-          className="w-full h-full object-contain"
-        >
-          {work.captionsVtt ? (
-            <track
-              kind="captions"
-              src={work.captionsVtt}
-              srcLang="en"
-              label="English (sound descriptions)"
-              default
-            />
-          ) : null}
-        </video>
-      </div>
+      <FilmPlayer
+        key={work.slug}
+        work={work}
+        next={next}
+        autoPlay={Boolean((state as { play?: boolean } | null)?.play)}
+      />
 
       {work.transcript && work.transcript.length > 0 ? (
         <details className="border-b border-ink-line">
@@ -116,14 +93,24 @@ export function CaseStudyRoute() {
       <div className="max-w-[1920px] mx-auto px-6 py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-6">
         <div className="lg:col-span-4 lg:col-start-2">
           <div className="sticky top-32">
-            <h1 className="text-5xl text-bone mb-8">{work.client}</h1>
+            <h1 className="gilt text-4xl md:text-5xl leading-tight mb-8">{work.title}</h1>
             <div className="flex flex-col gap-4 metadata text-sm border-t border-ink-line pt-6">
+              {work.client !== UNNAMED_CLIENT && (
+                <div className="grid grid-cols-3">
+                  <span className="text-bone-dim">Client</span>
+                  <span className="col-span-2 text-bone">{work.client}</span>
+                </div>
+              )}
+              <div className="grid grid-cols-3">
+                <span className="text-bone-dim">Type</span>
+                <span className="col-span-2 text-bone">{work.category}</span>
+              </div>
               <div className="grid grid-cols-3">
                 <span className="text-bone-dim">Venue</span>
                 <span className="col-span-2 text-bone">{work.venue}</span>
               </div>
               <div className="grid grid-cols-3">
-                <span className="text-bone-dim">Date</span>
+                <span className="text-bone-dim">Year</span>
                 <span className="col-span-2 text-bone">{work.year}</span>
               </div>
 
@@ -137,12 +124,14 @@ export function CaseStudyRoute() {
               ))}
             </div>
 
-            <button
-              onClick={handleShare}
-              className="mt-8 metadata text-sm text-bone-dim hover:text-safelight transition-colors border border-ink-line px-4 py-2 rounded-sm"
-            >
-              SHARE ▸
-            </button>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button to="/contact" variant="gold">
+                Book a film like this
+              </Button>
+              <Button onClick={handleShare} variant="ghost">
+                {copied ? 'Link copied' : 'Share'}
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -155,12 +144,14 @@ export function CaseStudyRoute() {
 
           <div className="flex flex-col gap-6 mt-8">
             {work.frameGrabs.map((grab, idx) => (
-              <img
-                key={idx}
+              <Still
+                key={grab}
                 src={grab}
-                alt={`Frame grab ${idx + 1}`}
-                loading="lazy"
-                className="w-full h-auto bg-ink-raise"
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                width={1600}
+                height={900}
+                alt={`${work.title}, frame ${idx + 1}`}
+                className="h-auto w-full bg-ink-raise"
               />
             ))}
           </div>

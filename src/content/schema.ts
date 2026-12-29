@@ -53,8 +53,12 @@ export type Still = z.infer<typeof StillSchema>;
 
 export const ExperienceEntrySchema = z.object({
   id: z.string(),
-  track: z.enum(['V2', 'V1', 'A1', 'FX']),
+  track: z.enum(['V2', 'V1', 'R1', 'FX']),
   title: z.string(),
+  /** Shown in place of the years when the exact date is known. */
+  when: z.string().optional(),
+  image: z.string().optional(),
+  film: z.string().optional(),
   role: z.string(),
   startYear: z.number(),
   endYear: z.number().optional(),

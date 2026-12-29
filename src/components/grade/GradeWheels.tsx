@@ -21,24 +21,10 @@ import { GradeWheel } from './GradeWheel';
 const FILTER_ID = 'grade-media-filter';
 const RING_DEGREES_PER_PIXEL = 0.06;
 
-/**
- * The panel scales up while the hero plate is on screen, so the wheels read
- * against the video and are big enough to grab, then settles back to its
- * unobtrusive size once the plate has scrolled past. Scaling the whole aside
- * takes the labels and the reset button along with the wheels.
- */
-const EXPANDED_SCALE = WHEEL_EXPANDED_SIZE_PX / WHEEL_SIZE_PX;
+const PANEL_SCALE = WHEEL_EXPANDED_SIZE_PX / WHEEL_SIZE_PX;
 
-/**
- * Matches the wordmark's dock threshold in Header, deliberately: the panel and
- * the title shrink on the same scroll, so the furniture clears out together
- * rather than one of them sitting over the first text panel at full size.
- *
- * This replaced watching the hero's own intersection, which stopped working
- * once the hero became a pinned scene — it keeps intersecting long after a
- * curtain has covered it.
- */
-const SHRINK_AFTER = '25vh';
+/** Same threshold as the wordmark, so the hero's furniture clears out together. */
+const HIDE_AFTER = '25vh';
 
 const GRADED_TOKENS = [
   '--color-ink',
@@ -73,7 +59,7 @@ export function GradeWheels() {
   const ringsRef = useRef<HTMLElement>(null);
   const { allowMotion } = useMediaCapability();
 
-  const expanded = !useScrolledPast(SHRINK_AFTER);
+  const expanded = !useScrolledPast(HIDE_AFTER);
 
   const transfer = useMemo(() => toTransfer(wheels), [wheels]);
   const neutral = isNeutral(wheels);
@@ -117,12 +103,15 @@ export function GradeWheels() {
     // Written on the wheels themselves, not the root, so a scroll restyles
     // three rings rather than the whole document.
     let frame = 0;
+    let angle = '';
     const write = () => {
       frame = 0;
-      rings.style.setProperty(
-        '--grade-ring-angle',
-        `${(window.scrollY * RING_DEGREES_PER_PIXEL).toFixed(2)}deg`,
-      );
+      // The wheels are gone past the hero, so their angle stops there too.
+      const travelled = Math.min(window.scrollY, window.innerHeight / 2);
+      const next = `${(travelled * RING_DEGREES_PER_PIXEL).toFixed(2)}deg`;
+      if (next === angle) return;
+      angle = next;
+      rings.style.setProperty('--grade-ring-angle', next);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(write);
@@ -186,11 +175,13 @@ export function GradeWheels() {
       <aside
         ref={ringsRef}
         aria-label="Primary colour grade"
-        className="group/grade fixed bottom-16 left-6 z-40 hidden md:flex flex-col items-start gap-2 origin-bottom-left"
+        inert={!expanded}
+        className="group/grade fixed bottom-16 left-6 z-40 hidden md:flex short:hidden flex-col items-start gap-2 origin-bottom-left"
         style={{
-          transform: `scale(${expanded ? EXPANDED_SCALE : 1})`,
+          transform: `scale(${PANEL_SCALE}) translateY(${expanded ? 0 : 14}px)`,
+          opacity: expanded ? 1 : 0,
           transition: allowMotion
-            ? 'transform 620ms cubic-bezier(0.16, 1, 0.3, 1)'
+            ? 'opacity 380ms ease-out, transform 520ms cubic-bezier(0.16, 1, 0.3, 1)'
             : undefined,
         }}
       >
@@ -228,11 +219,11 @@ export function GradeWheels() {
       <div
         role="group"
         aria-label="Primary colour grade"
-        className="md:hidden fixed inset-x-0 bottom-20 z-40 px-6"
+        inert={!expanded}
+        className="md:hidden short:hidden fixed inset-x-0 bottom-20 z-40 px-6"
         style={{
           opacity: expanded ? 1 : 0,
           transform: expanded ? 'none' : 'translateY(14px)',
-          pointerEvents: expanded ? 'auto' : 'none',
           transition: allowMotion
             ? 'opacity 380ms ease-out, transform 520ms cubic-bezier(0.16, 1, 0.3, 1)'
             : undefined,

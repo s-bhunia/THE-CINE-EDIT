@@ -33,7 +33,7 @@ export function CssFallbackGrain() {
 
       {/* This half of the edge treatment; the WebGL plate does its own. */}
       {PLATE_EDGE_TREATMENT && (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_40%,rgba(20,14,10,0.8)_100%)] mix-blend-multiply" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_40%,rgba(18,10,11,0.8)_100%)] mix-blend-multiply" />
       )}
     </div>
   );

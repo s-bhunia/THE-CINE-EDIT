@@ -12,7 +12,7 @@ export function ProcessScene() {
   });
 
   return (
-    <div ref={ref} className={cn(PANEL_BODY, 'gap-8 md:gap-12')}>
+    <div ref={ref} className={cn(PANEL_BODY, 'gap-6 tight:gap-3 md:gap-12')}>
       <div className="flex flex-wrap items-center gap-3">
         <img
           src="/assets/brand/mark-64.png"
@@ -25,16 +25,16 @@ export function ProcessScene() {
       </div>
 
       <RiseIn shown={inView} delayMs={80} variant="gate">
-        <h2 className="font-display text-3xl md:text-5xl text-bone leading-tight tracking-tight">
+        <h2 className="gilt text-4xl md:text-6xl leading-tight tracking-tight">
           How the cut happens
         </h2>
       </RiseIn>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 tight:gap-3 md:gap-8">
         {process.map((beat, index) => (
           <RiseIn key={beat.id} shown={inView} delayMs={160 + index * 110}>
-            <article className="flex flex-col gap-4">
-              <div className="aspect-video bg-ink-raise overflow-hidden rounded-sm">
+            <article className="flex gap-4 md:flex-col">
+              <div className="gilt-frame aspect-square w-24 tight:w-16 flex-none self-start overflow-hidden bg-ink-raise md:aspect-video md:w-full">
                 <img
                   src={beat.image}
                   alt=""
@@ -44,13 +44,13 @@ export function ProcessScene() {
                 />
               </div>
               <div>
-                <h3 className="font-display text-xl md:text-2xl text-bone mb-2">
+                <h3 className="font-display text-xl md:text-2xl text-bone mb-1 md:mb-2">
                   <span className="metadata text-safelight text-sm mr-2">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   {beat.label}
                 </h3>
-                <p className="text-sm text-bone-dim leading-relaxed max-w-[40ch]">
+                <p className="text-[13px] text-bone-dim leading-snug md:max-w-[40ch] md:text-sm md:leading-relaxed">
                   {beat.body}
                 </p>
               </div>

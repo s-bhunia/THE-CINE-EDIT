@@ -20,7 +20,8 @@
     "subset-fonts": "node scripts/subset-fonts.mjs",
     "check-budgets": "node scripts/check-budgets.mjs",
     "preview": "vite preview",
-    "build:videos": "node scripts/build-web-videos.mjs"
+    "build:videos": "node scripts/build-web-videos.mjs",
+    "build:light": "node scripts/build-light-media.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.0",

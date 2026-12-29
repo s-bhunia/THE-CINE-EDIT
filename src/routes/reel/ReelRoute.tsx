@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
+import { lazyExtra } from '@/lib/lazyRetry';
 import { HeroPlate } from './HeroPlate';
 import { Act, Scene, Curtain } from './curtain/Act';
 import { WhyCurtain } from './panels/WhyCurtain';
@@ -6,18 +7,20 @@ import { CraftCurtain } from './panels/CraftCurtain';
 import { FeedbackCurtain } from './panels/FeedbackCurtain';
 import { ProcessScene } from './panels/ProcessScene';
 import { BookCurtain } from './panels/BookCurtain';
+import { ChapterRail } from './ChapterRail';
 import { DeferUntilNear } from '@/components/ui/DeferUntilNear';
+import { Backdrop } from '@/components/ui/Backdrop';
 import { Meta } from '@/components/seo/Meta';
 
-const GradeWheels = lazy(() =>
+const GradeWheels = lazyExtra('GradeWheels', () =>
   import('@/components/grade/GradeWheels').then((m) => ({ default: m.GradeWheels })),
 );
 
-const SelectsScene = lazy(() =>
+const SelectsScene = lazyExtra('SelectsScene', () =>
   import('./panels/SelectsScene').then((m) => ({ default: m.SelectsScene })),
 );
 
-const StillsScene = lazy(() =>
+const StillsScene = lazyExtra('StillsScene', () =>
   import('./panels/StillsScene').then((m) => ({ default: m.StillsScene })),
 );
 
@@ -44,45 +47,48 @@ export function ReelRoute() {
         <Scene hold={0.6}>
           <HeroPlate />
         </Scene>
-        <Curtain dwell={0.7}>
+        <Curtain dwell={0.7} banner="why">
           <WhyCurtain />
         </Curtain>
       </Act>
 
       <Act>
         <Scene>
-          <DeferUntilNear minHeight={0} rootMargin="600px 0px" className="h-full">
+          <DeferUntilNear minHeight={0} rootMargin="600px 0px" className="scene-fill">
             <Suspense fallback={null}>
               <SelectsScene />
             </Suspense>
           </DeferUntilNear>
         </Scene>
-        <Curtain>
+        <Curtain banner="craft">
           <CraftCurtain />
         </Curtain>
       </Act>
 
       <Act>
         <Scene>
-          <DeferUntilNear minHeight={0} rootMargin="600px 0px" className="h-full">
+          <DeferUntilNear minHeight={0} rootMargin="600px 0px" className="scene-fill">
             <Suspense fallback={null}>
               <StillsScene />
             </Suspense>
           </DeferUntilNear>
         </Scene>
-        <Curtain>
+        <Curtain banner="words">
           <FeedbackCurtain />
         </Curtain>
       </Act>
 
       <Act>
         <Scene hold={1} className="bg-ink">
+          <Backdrop name="process" />
           <ProcessScene />
         </Scene>
         <Curtain dwell={0.4}>
           <BookCurtain />
         </Curtain>
       </Act>
+
+      <ChapterRail />
 
       <Suspense fallback={null}>
         <GradeWheels />

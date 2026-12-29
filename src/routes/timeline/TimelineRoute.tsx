@@ -1,31 +1,36 @@
-import { useRef, useState } from 'react';
-import { motion, useScroll, useTransform } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useMotionValueEvent, useScroll, useTransform } from 'motion/react';
 import { ClipBlock } from './ClipBlock';
-import { experience } from '@/content';
+import { chronological, whenOf } from './chronology';
+import { site, TRACKS, works } from '@/content';
+import { Button } from '@/components/ui/Button';
 import { Meta } from '@/components/seo/Meta';
 import { useIsPhone } from '@/hooks/useIsPhone';
+import { scrollToPosition } from '@/lib/scroll';
 import { PhoneTimeline } from './PhoneTimeline';
 
 const ORIGIN_YEAR = 2018;
-const TIMELINE_END_YEAR = 2026;
-const PX_PER_YEAR = 400;
-const TRACKS = ['V2 — FILMS', 'V1 — WEDDINGS', 'A1 — AWARDS', 'FX — TOOLS'] as const;
-const TRACK_ROW: Record<string, (typeof TRACKS)[number]> = {
-  V2: 'V2 — FILMS',
-  V1: 'V1 — WEDDINGS',
-  A1: 'A1 — AWARDS',
-  FX: 'FX — TOOLS',
-};
-const PALETTE = [
-  { color: 'bg-safelight/20', borderColor: 'border-safelight' },
-  { color: 'bg-grade-teal/20', borderColor: 'border-grade-teal' },
-  { color: 'bg-bone/10', borderColor: 'border-bone' },
-];
+const THIS_YEAR = new Date().getFullYear();
+const SPAN = THIS_YEAR + 2 - ORIGIN_YEAR;
+const PX_PER_YEAR = 380;
+const REEL_PX = SPAN * PX_PER_YEAR;
+const YEARS = Array.from({ length: SPAN }, (_, index) => ORIGIN_YEAR + index);
+/** Every clip gets the same stretch of scroll, however far apart the years are. */
+const STOPS = chronological.map((_, index) => index / (chronological.length - 1));
+const PLAYHEAD_AT = 0.32;
+
+const FACTS = [
+  [`${site.stats.projectsDelivered}+`, 'projects delivered'],
+  [`${site.stats.clients}+`, 'happy clients'],
+  [String(works.length), 'films on this site'],
+] as const;
+
+const pxOf = (year: number) => (year - ORIGIN_YEAR) * PX_PER_YEAR;
 
 const META = (
   <Meta
     title="Experience"
-    description="Career timeline across wedding films, cinematic work, festival awards, and tools."
+    description="Career timeline across wedding films, cinematic work, colour grading and studio collaborations."
     breadcrumbs={[
       { name: 'Reel', path: '/' },
       { name: 'Experience', path: '/experience' },
@@ -33,124 +38,157 @@ const META = (
   />
 );
 
-export function TimelineRoute() {
+function ScrubTimeline() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [activeClip, setActiveClip] = useState<string | null>(null);
-  const isPhone = useIsPhone();
+  const viewRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState(1000);
+  const [index, setIndex] = useState(0);
+  const active = chronological[index]!;
 
-  const { scrollYProgress } = useScroll({ target: containerRef });
-  const x = useTransform(scrollYProgress, [0, 1], ['0%', '-75%']);
+  useEffect(() => {
+    const node = viewRef.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => setView(node.clientWidth));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
-  const activeEntry = experience.find((entry) => entry.id === activeClip);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start start', 'end end'],
+  });
+  const slides = chronological.map(({ startYear }) =>
+    Math.min(0, Math.max(view - REEL_PX, view * PLAYHEAD_AT - pxOf(startYear))),
+  );
+  const heads = chronological.map(
+    ({ startYear }, position) => pxOf(startYear) + slides[position]!,
+  );
+  const x = useTransform(scrollYProgress, STOPS, slides);
+  const playhead = useTransform(scrollYProgress, STOPS, heads);
+  useMotionValueEvent(scrollYProgress, 'change', (progress) =>
+    setIndex(Math.round(progress * (chronological.length - 1))),
+  );
 
-  // The scrub timeline needs 400vh of travel to drive it, which on a phone meant
-  // four screens of empty scroll wrapped around a nested scroller. Phones get the
-  // same stacked clips the single page uses, in normal flow.
-  if (isPhone) {
-    return (
-      <div className="pt-24 pb-12 min-h-screen">
-        {META}
-        <h1 className="sr-only">Experience</h1>
-        <PhoneTimeline />
-      </div>
-    );
-  }
+  const seekTo = (id: string) => {
+    const node = containerRef.current;
+    if (!node) return;
+    const stop = STOPS[chronological.findIndex((entry) => entry.id === id)] ?? 0;
+    scrollToPosition(node.offsetTop + stop * (node.offsetHeight - window.innerHeight));
+  };
 
   return (
-    <div ref={containerRef} className="relative h-[400vh] w-full">
+    <div
+      ref={containerRef}
+      className="relative w-full"
+      style={{ height: `${100 + chronological.length * 55}vh` }}
+    >
       {META}
       <h1 className="sr-only">Experience</h1>
-      <div className="sticky top-0 h-screen w-full overflow-hidden bg-ink pt-24 flex flex-col">
-        <div className="flex flex-col h-full w-full">
-          <div className="flex-none h-12 border-b border-ink-line flex items-end pl-64">
-            <motion.div style={{ x }} className="flex min-w-[300vw]">
-              {[2018, 2020, 2022, 2024, 2026].map((year) => (
+      <div className="sticky top-0 flex h-screen w-full flex-col overflow-hidden bg-ink pt-20">
+        <div className="relative z-10 flex border-b border-ink-line bg-ink">
+          <div className="z-20 w-40 flex-none border-r border-ink-line bg-ink pt-10 lg:w-52">
+            {TRACKS.map((track) => (
+              <div key={track.id} className="flex h-14 items-center px-6 lg:h-16">
+                <span className="metadata text-xs text-bone-dim lg:text-sm">
+                  {track.label}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div ref={viewRef} className="relative flex-1 overflow-hidden">
+            <motion.div style={{ x, width: REEL_PX }}>
+              <div className="flex h-10 border-b border-ink-line">
+                {YEARS.map((year) => (
+                  <div
+                    key={year}
+                    className="flex items-end border-l border-ink-line pb-1 pl-2"
+                    style={{ width: PX_PER_YEAR }}
+                  >
+                    <span className="metadata text-xs text-bone-dim">{year}</span>
+                  </div>
+                ))}
+              </div>
+              {TRACKS.map((track) => (
                 <div
-                  key={year}
-                  className="w-[800px] border-l border-ink-line pl-2 pb-1 relative"
+                  key={track.id}
+                  className="relative h-14 border-b border-ink-line/50 lg:h-16"
                 >
-                  <span className="metadata text-xs text-bone-dim">{year}:00:00:00</span>
-                  <div className="absolute bottom-0 left-1/4 w-px h-1 bg-ink-line" />
-                  <div className="absolute bottom-0 left-2/4 w-px h-2 bg-ink-line" />
-                  <div className="absolute bottom-0 left-3/4 w-px h-1 bg-ink-line" />
+                  {chronological
+                    .filter((entry) => entry.track === track.id)
+                    .map((entry) => (
+                      <ClipBlock
+                        key={entry.id}
+                        title={entry.title}
+                        startPx={pxOf(entry.startYear)}
+                        widthPx={
+                          pxOf(entry.endYear ?? THIS_YEAR + 1) - pxOf(entry.startYear) - 4
+                        }
+                        active={entry.id === active.id}
+                        onClick={() => seekTo(entry.id)}
+                      />
+                    ))}
                 </div>
               ))}
             </motion.div>
-          </div>
-
-          <div className="flex-1 relative flex">
-            <div className="w-64 flex-none border-r border-ink-line bg-ink z-20 flex flex-col pt-8 gap-1">
-              {TRACKS.map((track) => (
-                <div
-                  key={track}
-                  className="h-20 px-4 flex items-center justify-between group hover:bg-ink-raise transition-colors"
-                >
-                  <span className="metadata text-sm text-bone-dim group-hover:text-bone">
-                    {track}
-                  </span>
-                  <div className="flex gap-2 opacity-30">
-                    <div className="w-2 h-2 rounded-full bg-bone" />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex-1 overflow-hidden relative bg-[url('/grid-pattern.svg')]">
-              <motion.div
-                style={{ x }}
-                className="absolute inset-y-0 left-0 w-[300vw] pt-8 flex flex-col gap-1"
-              >
-                {TRACKS.map((track) => (
-                  <div key={track} className="h-20 relative">
-                    {experience
-                      .filter((entry) => TRACK_ROW[entry.track] === track)
-                      .map((entry) => {
-                        const paletteIndex = experience.indexOf(entry) % PALETTE.length;
-                        const palette = PALETTE[paletteIndex]!;
-                        const startPx = (entry.startYear - ORIGIN_YEAR) * PX_PER_YEAR;
-                        const widthPx =
-                          ((entry.endYear ?? TIMELINE_END_YEAR) - entry.startYear) *
-                          PX_PER_YEAR;
-
-                        return (
-                          <ClipBlock
-                            key={entry.id}
-                            title={entry.title}
-                            startPx={startPx}
-                            widthPx={widthPx}
-                            color={palette.color}
-                            borderColor={palette.borderColor}
-                            onClick={() => setActiveClip(entry.id)}
-                          />
-                        );
-                      })}
-                  </div>
-                ))}
-              </motion.div>
-            </div>
-
-            {activeEntry && (
-              <div className="absolute top-0 right-0 w-96 h-full bg-ink-raise border-l border-ink-line z-30 p-6 flex flex-col shadow-2xl">
-                <div className="flex justify-between items-center mb-8 pb-4 border-b border-ink-line">
-                  <span className="metadata text-bone-dim">CLIP PROPERTIES</span>
-                  <button
-                    onClick={() => setActiveClip(null)}
-                    className="metadata text-bone hover:text-safelight"
-                  >
-                    X
-                  </button>
-                </div>
-                <h3 className="text-2xl text-bone mb-2">{activeEntry.title}</h3>
-                <span className="metadata text-sm text-bone-dim mb-8">
-                  {activeEntry.role} — {activeEntry.startYear} to{' '}
-                  {activeEntry.endYear ?? 'present'}
-                </span>
-                <p className="text-bone/80">{activeEntry.detail}</p>
-              </div>
-            )}
+            <motion.span
+              aria-hidden="true"
+              style={{ x: playhead }}
+              className="pointer-events-none absolute inset-y-0 left-0 z-10 w-px bg-halation"
+            />
           </div>
         </div>
+
+        <div className="relative flex-1">
+          <div key={active.id} className="absolute inset-0">
+            {active.image && (
+              <img
+                src={active.image}
+                alt=""
+                className="end-card book-backdrop absolute inset-y-0 right-0 h-full w-3/4 object-cover !opacity-75"
+              />
+            )}
+            <div
+              aria-live="polite"
+              className="relative flex h-full flex-col justify-center gap-3 px-6 pb-20 lg:px-16"
+            >
+              <span className="metadata text-sm text-safelight">
+                {whenOf(active)} / {active.role}
+              </span>
+              <h2 className="gilt max-w-[20ch] text-4xl leading-tight lg:text-6xl">
+                {active.title}
+              </h2>
+              <p className="max-w-[52ch] text-base text-bone">{active.detail}</p>
+              {active.film && (
+                <Button to={active.film} variant="gold" className="mt-2 self-start">
+                  Watch the film ▸
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <dl className="metadata absolute bottom-6 left-6 flex gap-8 text-xs text-bone-dim lg:left-16">
+            {FACTS.map(([figure, label]) => (
+              <div key={label} className="flex items-baseline gap-2">
+                <dt className="order-2">{label}</dt>
+                <dd className="text-lg text-halation">{figure}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
+    </div>
+  );
+}
+
+export function TimelineRoute() {
+  if (!useIsPhone('(max-width: 767px), (max-height: 560px)')) return <ScrubTimeline />;
+
+  return (
+    <div className="pt-24 pb-12 min-h-screen">
+      {META}
+      <h1 className="sr-only">Experience</h1>
+      <PhoneTimeline />
     </div>
   );
 }

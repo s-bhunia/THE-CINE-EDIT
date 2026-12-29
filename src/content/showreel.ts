@@ -9,8 +9,9 @@ const ShowreelSchema = z.object({
     jpg: z.string(),
   }),
   sources: z.object({
-    h1080: z.string(),
-    h720: z.string(),
+    high: z.string(),
+    mid: z.string(),
+    low: z.string(),
   }),
 });
 
@@ -26,7 +27,8 @@ export const showreel = ShowreelSchema.parse({
     jpg: '/assets/showreel/poster.jpg',
   },
   sources: {
-    h1080: '/assets/showreel/showreel-1080p.mp4',
-    h720: '/assets/showreel/showreel-720p.mp4',
+    high: '/assets/showreel/showreel-1080p.mp4',
+    mid: '/assets/showreel/showreel-mid.mp4',
+    low: '/assets/showreel/showreel-low.mp4',
   },
 });

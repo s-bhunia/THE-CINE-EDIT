@@ -42,7 +42,7 @@ const float ABERRATION_BASE = 0.0008;
 const float ABERRATION_RADIAL = 0.001;
 const float HALATION_THRESHOLD = 0.8;
 const float HALATION_MIX = 2.0;
-const float HALATION_BLOOM_GAIN = 1.4;
+const float HALATION_BLOOM_GAIN = 0.5;
 const float HALATION_BLOOM_PIXELS = 3.0;
 const float GRAIN_STRENGTH = 0.08;
 const float GRAIN_SCROLL = 91.7;
@@ -92,7 +92,7 @@ void main() {
   vec3 color = sampleAberrated(plateUv, radiusSquared, uEdgeTreatment);
 
   float overexposed = clamp((luma(color) - HALATION_THRESHOLD) * HALATION_MIX, 0.0, 1.0);
-  color = mix(color, uHalationColor, overexposed);
+  color = mix(color, uHalationColor, overexposed * 0.18);
   color += gatherHalation(plateUv) * uHalationColor * HALATION_BLOOM_GAIN;
 
   float grainSeed = mod(uTime, GRAIN_CYCLE) * GRAIN_SCROLL;
@@ -110,9 +110,9 @@ const QUAD_VERTICES = new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1
 const QUAD_VERTEX_COUNT = 6;
 const MAX_DEVICE_PIXEL_RATIO = 1.5;
 const MAX_FRAME_DELTA_SECONDS = 0.1;
-const HALATION_R = 242 / 255;
-const HALATION_G = 166 / 255;
-const HALATION_B = 90 / 255;
+const HALATION_R = 244 / 255;
+const HALATION_G = 223 / 255;
+const HALATION_B = 174 / 255;
 const VIDEO_READY_STATE = 2;
 
 const VIDEO_WAKE_EVENTS = [

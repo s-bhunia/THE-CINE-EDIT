@@ -28,13 +28,13 @@ export const FIELD_LABEL_CLASS = 'metadata text-sm uppercase tracking-widest tex
 
 export const FIELD_HINT_CLASS = 'metadata text-xs text-bone-dim';
 
-export const FIELD_ERROR_CLASS = 'metadata text-xs text-safelight';
+export const FIELD_ERROR_CLASS = 'metadata text-xs text-alert';
 
 export const FIELD_CONTROL_CLASS =
   'metadata w-full rounded-[2px] bg-transparent text-bone transition-colors focus:border-bone placeholder:text-bone-dim';
 
 export const fieldToneClass = (invalid: boolean) =>
-  invalid ? 'border-safelight text-safelight' : 'border-ink-line';
+  invalid ? 'border-alert text-alert' : 'border-ink-line';
 
 export interface FieldAria {
   id: string;

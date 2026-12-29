@@ -18,11 +18,11 @@ export function WhyCurtain() {
   });
 
   return (
-    <div ref={ref} className={cn(PANEL_BODY, 'gap-10 md:gap-14')}>
+    <div ref={ref} className={cn(PANEL_BODY, 'gap-10 tight:gap-5 md:gap-14')}>
       <Slate shown={inView}>SEQ 01 — WHY — 24 FPS</Slate>
 
       <RiseIn shown={inView} delayMs={80} variant="gate">
-        <h2 className="font-display text-4xl md:text-6xl lg:text-7xl text-bone leading-[1.05] tracking-tight max-w-[18ch]">
+        <h2 className="font-display text-[clamp(1.5rem,8.2vw,2.25rem)] md:text-6xl lg:text-7xl text-bone leading-[1.05] tracking-tight max-w-[18ch]">
           Why{' '}
           <span className="inline-flex items-baseline gap-[0.25em] whitespace-nowrap">
             <img
@@ -38,18 +38,20 @@ export function WhyCurtain() {
       </RiseIn>
 
       <div className="grid gap-8 md:gap-16 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
-        <div className="max-w-[52ch] flex flex-col gap-6">
+        <div className="max-w-[52ch] flex flex-col gap-6 tight:gap-3">
           <RiseIn shown={inView} delayMs={160}>
-            <p className="font-display text-2xl md:text-3xl text-bone leading-tight tracking-tight">
+            <p className="font-display gilt text-2xl md:text-4xl leading-tight tracking-tight">
               {site.positioning.statement}
             </p>
           </RiseIn>
 
           <RiseIn shown={inView} delayMs={240}>
-            <p className="text-bone-dim leading-relaxed">{site.positioning.answer}</p>
+            <p className="text-bone-dim leading-relaxed tight:text-sm">
+              {site.positioning.answer}
+            </p>
           </RiseIn>
 
-          <RiseIn shown={inView} delayMs={300}>
+          <RiseIn shown={inView} delayMs={300} className="tight:hidden">
             <span className="metadata text-xs text-bone-dim uppercase tracking-widest">
               {site.positioning.attribution}
             </span>
@@ -64,7 +66,7 @@ export function WhyCurtain() {
                   target={stat.value}
                   shown={inView}
                   delayMs={index * 120}
-                  className="metadata text-4xl md:text-6xl text-bone tabular-nums"
+                  className="metadata text-4xl md:text-6xl text-halation tabular-nums"
                 />
                 <span className="metadata text-[10px] md:text-xs text-bone-dim uppercase tracking-widest">
                   {stat.label}

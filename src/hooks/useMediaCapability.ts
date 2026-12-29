@@ -59,7 +59,11 @@ function detect(): MediaCapability {
   const allowHeroVideo = allowMotion && !isDataSaver && !isSlowConnection;
   const allowVideoPreview = allowHeroVideo && !(isLowHardware && isCoarsePointer);
   const allowWebgl =
-    allowMotion && !isDataSaver && supportsWebgl2() && probeVerdict !== false;
+    allowMotion &&
+    !isDataSaver &&
+    !isCoarsePointer &&
+    supportsWebgl2() &&
+    probeVerdict !== false;
 
   return {
     allowMotion,

@@ -130,15 +130,15 @@ export default function ReelScene({ allowMotion }: { allowMotion: boolean }) {
 
     scene.add(new AmbientLight(new Color('#948C81'), 0.35));
 
-    const key = new DirectionalLight(new Color('#F2A65A'), 2.4);
+    const key = new DirectionalLight(new Color('#F4DFAE'), 2.4);
     key.position.set(2.4, 2.8, 3.2);
     scene.add(key);
 
-    const rim = new DirectionalLight(new Color('#24484C'), 1.1);
+    const rim = new DirectionalLight(new Color('#5C1424'), 2);
     rim.position.set(-3, -1.4, -2);
     scene.add(rim);
 
-    const safelight = new PointLight(new Color('#D4703A'), 2.2, 7);
+    const safelight = new PointLight(new Color('#D9B166'), 2.2, 7);
     safelight.position.set(0, 0, 2.6);
     scene.add(safelight);
 

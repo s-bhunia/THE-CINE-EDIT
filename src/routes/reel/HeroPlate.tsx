@@ -1,4 +1,5 @@
-import { Suspense, lazy, useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
+import { lazyExtra } from '@/lib/lazyRetry';
 import { LoopVideo } from '@/components/media/LoopVideo';
 import { CssFallbackGrain } from '@/components/gl/CssFallbackGrain';
 import { useMediaCapability } from '@/hooks/useMediaCapability';
@@ -9,11 +10,11 @@ import { site } from '@/content/site';
 import { showreel } from '@/content/showreel';
 import { analyticsEvents } from '@/lib/analytics';
 
-const OverlayPlayer = lazy(() =>
+const OverlayPlayer = lazyExtra('OverlayPlayer', () =>
   import('@/components/media/OverlayPlayer').then((m) => ({ default: m.OverlayPlayer })),
 );
 
-const GlCanvas = lazy(() =>
+const GlCanvas = lazyExtra('GlCanvas', () =>
   import('@/components/gl/GlCanvas').then((m) => ({ default: m.GlCanvas })),
 );
 
@@ -42,8 +43,7 @@ export function HeroPlate() {
        */}
       <div className="absolute inset-0">
         <LoopVideo
-          h264Src={heroMedia.loop1080}
-          h264SrcNarrow={heroMedia.loop720}
+          loops={heroMedia.loops}
           posterSrc={heroMedia.poster}
           holdsBoot
           onVideoElement={setHeroVideo}
@@ -74,28 +74,32 @@ export function HeroPlate() {
           className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[38%] bg-gradient-to-b from-ink/70 via-ink/25 to-transparent"
         />
 
-        <div className="absolute inset-0 z-10 flex flex-col justify-end px-6 md:px-10 pt-20 md:pt-24 pb-32 md:pb-24 bg-ink/10">
-          <h1 className="sr-only font-mono tracking-[0.06em]">{site.name}</h1>
+        <h1 className="sr-only font-mono tracking-[0.06em]">{site.name}</h1>
 
-          <div className="flex justify-end">
-            <button
-              ref={triggerRef}
-              onClick={() => {
-                setShowReel(true);
-                analyticsEvents.reelPlay();
-              }}
-              className="metadata text-sm flex items-center gap-2 bg-ink text-bone px-4 py-2 rounded-sm border border-ink-line hover:text-safelight hover:border-safelight transition-colors"
-            >
-              PLAY SHOWREEL ▸
-            </button>
-          </div>
-        </div>
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => {
+            setShowReel(true);
+            analyticsEvents.reelPlay();
+          }}
+          className="group metadata absolute bottom-32 right-6 z-10 flex md:bottom-24 items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-bone md:rounded-full md:bg-ink/60 md:pl-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-safelight"
+        >
+          <span className="max-md:sr-only">Play showreel</span>
+          <span
+            aria-hidden="true"
+            className="grid h-12 w-12 place-items-center rounded-full border border-halation/70 bg-ink/35 pl-0.5 text-sm text-halation transition-[background-color,color,transform] duration-280 group-hover:scale-105 group-hover:bg-safelight group-hover:text-ink motion-reduce:transition-none"
+          >
+            ▸
+          </span>
+        </button>
       </div>
 
       {showReel && (
         <Suspense fallback={null}>
           <OverlayPlayer
             assetId="showreel-2026"
+            endCard={{ to: '/work', label: 'Watch the films' }}
             label={showreel.title}
             sources={showreel.sources}
             poster={showreel.poster.jpg}
