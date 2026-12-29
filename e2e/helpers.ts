@@ -10,7 +10,8 @@ import type { Page } from '@playwright/test';
  */
 export async function gotoStaged(page: Page, path = '/') {
   await page.goto(path);
-  await page.locator('[data-app-loader]').waitFor({ state: 'detached', timeout: 20000 });
+  const timeout = process.env.CI ? 60_000 : 20_000;
+  await page.locator('[data-app-loader]').waitFor({ state: 'detached', timeout });
 }
 
 /**
